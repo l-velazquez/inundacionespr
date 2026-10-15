@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Puerto Rico Flood Risk</title>
+    <title>Riesgo de Inundación PR</title>
 
     <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
@@ -36,7 +36,7 @@
     <!-- LOADING SCREEN -->
     <div id="loader">
         <div class="loader-spinner"></div>
-        <div class="loader-text">Loading Flood Data...</div>
+        <div class="loader-text" data-i18n="loading">Cargando datos…</div>
     </div>
 
     <!-- UI Panel -->
@@ -44,103 +44,98 @@
 
         <!-- HEADER (Always Visible) -->
         <div class="ui-header">
-            <h1>Flood Risk PR</h1>
-            <p class="subtitle">Interactive visualization of flood hazard areas.</p>
+            <div class="title-row">
+                <h1 data-i18n="title">Riesgo de Inundación PR</h1>
+                <div class="header-actions">
+                    <button id="btn-about" class="link-btn" data-i18n="about">Acerca de</button>
+                    <button id="btn-lang" class="lang-btn" aria-label="English">EN</button>
+                </div>
+            </div>
+            <p class="subtitle" data-i18n="subtitle">Busca una dirección para ver su zona de inundación de FEMA.</p>
 
             <!-- Search -->
             <div class="search-container">
                 <div class="search-box">
-                    <input type="text" id="search-input" placeholder="Search city or street..." />
-                    <button id="search-button">
+                    <input type="text" id="search-input" data-i18n-placeholder="searchPlaceholder" placeholder="Busca un pueblo o calle…" />
+                    <button id="search-button" data-i18n-aria="searchButton" aria-label="Buscar">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="11" cy="11" r="8"></circle>
                             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                         </svg>
                     </button>
                 </div>
-                <div id="search-status"></div>
+                <div id="search-status" aria-live="polite"></div>
             </div>
+
+            <!-- Search result: zone at the searched address -->
+            <div id="result-card" class="result-card" hidden aria-live="polite"></div>
         </div>
 
         <!-- DETAILS (Collapsible) -->
         <div class="ui-details">
             <!-- Basemap toggle -->
             <div class="toggle-group">
-                <button id="btn-simple" class="toggle-btn active">Map</button>
-                <button id="btn-satellite" class="toggle-btn">Satellite</button>
+                <button id="btn-simple" class="toggle-btn active" data-i18n="basemapMap">Mapa</button>
+                <button id="btn-satellite" class="toggle-btn" data-i18n="basemapSatellite">Satélite</button>
             </div>
 
             <!-- Color-by toggle -->
             <div>
-                <div class="legend-title">Color by</div>
+                <div class="legend-title" data-i18n="colorBy">Colorear por</div>
                 <div class="toggle-group">
-                    <button id="btn-color-risk" class="toggle-btn active">Risk Score</button>
-                    <button id="btn-color-bfe"  class="toggle-btn">Flood Elevation</button>
+                    <button id="btn-color-risk" class="toggle-btn active" data-i18n="colorRisk">Nivel de riesgo</button>
+                    <button id="btn-color-bfe"  class="toggle-btn" data-i18n="colorBfe">Elevación (BFE)</button>
                 </div>
             </div>
 
-            <!-- Legend: Risk Score (shown by default) -->
+            <!-- Legend: Risk (shown by default) -->
             <div id="legend-risk">
-                <div class="legend-title">Risk Score (0 – 10)</div>
-                <div class="legend-gradient-bar legend-gradient-risk"></div>
-                <div class="legend-gradient-labels">
-                    <span>Lower</span>
-                    <span>Higher</span>
-                </div>
-                <div class="legend-item" style="margin-top:10px">
+                <div class="legend-item">
                     <span class="color-dot" style="background:#67000D;"></span>
-                    <span>Tier 5 — Extreme (VE / Floodway)</span>
+                    <span data-i18n="tier5">Extremo — costero (VE) o cauce mayor</span>
                 </div>
                 <div class="legend-item">
                     <span class="color-dot" style="background:#E31A1C;"></span>
-                    <span>Tier 4 — High (AE, upper A)</span>
+                    <span data-i18n="tier4">Alto — 1% anual (AE)</span>
                 </div>
                 <div class="legend-item">
                     <span class="color-dot" style="background:#FD8D3C;"></span>
-                    <span>Tier 3 — Elevated (A, AH, AO)</span>
+                    <span data-i18n="tier3">Elevado — 1% anual (A, AO, AH)</span>
                 </div>
-                <div class="legend-item" style="margin-top:6px">
-                    <span class="color-dot" style="background:#003580; border-radius:2px;"></span>
-                    <span>Floodway corridor (blue outline)</span>
+                <div class="legend-item">
+                    <span class="color-dot" style="background:#FFE38A;"></span>
+                    <span data-i18n="tier2">Moderado — 0.2% anual (X sombreada)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="color-dot" style="background:#9e9e9e; opacity:0.6;"></span>
+                    <span data-i18n="zoneDLegend">No determinado (D)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="color-dot color-dot-outline" style="border-color:#003580;"></span>
+                    <span data-i18n="floodwayLegend">Cauce mayor (borde azul)</span>
                 </div>
             </div>
 
-            <!-- Legend: Flood Elevation (hidden by default) -->
-            <div id="legend-bfe" style="display:none">
-                <div class="legend-title">Base Flood Elevation (ft)</div>
+            <!-- Legend: Base Flood Elevation (hidden by default) -->
+            <div id="legend-bfe" hidden>
+                <div class="legend-title" data-i18n="bfeTitle">Elevación de inundación base (pies)</div>
                 <div class="legend-gradient-bar legend-gradient-bfe"></div>
                 <div class="legend-gradient-labels">
-                    <span>0.9 ft — danger</span>
+                    <span>0.9 ft</span>
                     <span>14.3 ft</span>
                 </div>
-                <div class="legend-item" style="margin-top:10px">
-                    <span class="color-dot" style="background:#7f0000;"></span>
-                    <span>&lt;2 ft — near sea level (highest risk)</span>
-                </div>
+                <p class="legend-note" data-i18n="bfeExplain">Altura que alcanzaría el agua en una inundación de 1% anual, en pies sobre el nivel medio del mar. No indica peligro por sí sola: compárala con la elevación del terreno o del piso de tu propiedad.</p>
                 <div class="legend-item">
-                    <span class="color-dot" style="background:#f46d43;"></span>
-                    <span>2 – 5 ft — low elevation</span>
-                </div>
-                <div class="legend-item">
-                    <span class="color-dot" style="background:#74add1;"></span>
-                    <span>5 – 10 ft — moderate elevation</span>
-                </div>
-                <div class="legend-item">
-                    <span class="color-dot" style="background:#313695;"></span>
-                    <span>&gt;10 ft — high flood surface</span>
-                </div>
-                <div class="legend-item" style="margin-top:6px">
-                    <span class="color-dot" style="background:#b0b0b0; border:1px solid #ccc;"></span>
-                    <span>No BFE data (47% of zones)</span>
-                </div>
-                <div style="margin-top:8px; font-size:11px; color:#888; line-height:1.4;">
-                    Opacity encodes zone type — VE zones most opaque.
+                    <span class="color-dot" style="background:#b0b0b0;"></span>
+                    <span data-i18n="bfeNoData">Zona de alto riesgo sin BFE en estos datos</span>
                 </div>
             </div>
+
+            <p class="disclaimer" data-i18n="disclaimer">Las áreas sin color tienen riesgo mínimo según FEMA, no cero. Lluvias intensas y escorrentía pueden inundar cualquier lugar.</p>
         </div>
 
         <!-- COLLAPSE BUTTON (Mobile Only) -->
-        <button id="ui-collapse-btn" class="ui-toggle-btn">
+        <button id="ui-collapse-btn" class="ui-toggle-btn" data-i18n-aria="toggleDetails" aria-label="Mostrar u ocultar detalles">
             <svg class="toggle-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="18 15 12 9 6 15"></polyline>
             </svg>
@@ -148,13 +143,21 @@
 
     </div>
 
+    <!-- About / Methodology -->
+    <dialog id="about-dialog" class="about-dialog">
+        <button class="dialog-close" id="about-close" data-i18n-aria="close" aria-label="Cerrar">&times;</button>
+        <div id="about-content"></div>
+    </dialog>
+
     <!-- Map -->
     <div id="map"></div>
 
     <!-- Libraries -->
     <script src='https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js'></script>
+    <script src='https://unpkg.com/pmtiles@2.11.0/dist/index.js'></script>
 
     <!-- App JavaScript -->
+    <script src="i18n.js"></script>
     <script src="app.js"></script>
 </body>
 </html>

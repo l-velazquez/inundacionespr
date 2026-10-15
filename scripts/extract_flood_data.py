@@ -10,8 +10,12 @@ Adds computed fields to each feature:
   DEPTH_CLEAN - flood depth (None when not available)
   BFE_CLEAN   - base flood elevation (None when not available)
 
+Input includes all FEMA zones (high-risk A/V zones plus Zone X and D) so the
+map can distinguish "moderate / minimal hazard" from "not mapped".
+
 Usage:
   python3 scripts/extract_flood_data.py
+  (or scripts/build_tiles.sh to also generate data/flood_zones.pmtiles)
 """
 
 import json
@@ -21,8 +25,8 @@ from pathlib import Path
 
 # Paths
 ROOT = Path(__file__).parent.parent
-INPUT_FILE  = ROOT / "data" / "puerto_rico_alto_riesgo_simplified.json"
-OUTPUT_FILE = ROOT / "data" / "puerto_rico_alto_riesgo_enriched.json"
+INPUT_FILE  = ROOT / "data" / "puerto_rico_flood_hazards_simplified.json"
+OUTPUT_FILE = ROOT / "build" / "flood_zones_enriched.geojson"
 
 # Base risk score by flood zone
 ZONE_BASE_SCORE = {
@@ -181,6 +185,7 @@ def main():
     print_stats(enriched)
 
     print(f"Writing  {OUTPUT_FILE} …")
+    OUTPUT_FILE.parent.mkdir(exist_ok=True)
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         json.dump(geojson, f, separators=(",", ":"))
 

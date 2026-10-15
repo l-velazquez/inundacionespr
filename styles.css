@@ -1,6 +1,7 @@
 /* --- SWISS DESIGN SYSTEM --- */
 :root {
-    /* Risk gradient anchors (RISK_SCORE 4.5 → 10) */
+    /* Risk gradient anchors (RISK_SCORE 3 → 10) */
+    --color-tier2:  #FFE38A;   /* Moderate  – shaded X, score 3 */
     --color-tier3:  #FEB24C;   /* Elevated  – score ~4.5–6 */
     --color-tier4:  #E31A1C;   /* High      – score ~6–8.5 */
     --color-tier5:  #67000D;   /* Extreme   – score 8.5–10 */
@@ -50,7 +51,50 @@ body, html {
     flex-direction: column;
     gap: 24px;
     transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    max-height: calc(100vh - 48px);
+    box-sizing: border-box;
+    overflow-y: auto;
 }
+
+.title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.link-btn {
+    background: none;
+    border: none;
+    padding: 4px 0;
+    font-family: var(--font-stack);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--swiss-black);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.lang-btn {
+    border: 1px solid var(--swiss-black);
+    background: transparent;
+    border-radius: 4px;
+    padding: 3px 7px;
+    font-family: var(--font-stack);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+}
+
+.lang-btn:hover { background: var(--swiss-black); color: var(--swiss-white); }
 
 h1 {
     font-size: 18px;
@@ -110,7 +154,7 @@ p.subtitle {
 #search-status {
     font-size: 11px;
     margin-top: 8px;
-    color: #666;
+    color: #555;
     font-weight: 500;
     min-height: 14px;
     white-space: nowrap;
@@ -125,7 +169,7 @@ p.subtitle {
     gap: 20px;
     overflow: hidden;
     transition: max-height 0.4s ease, opacity 0.4s ease;
-    max-height: 500px;
+    max-height: 700px;
     opacity: 1;
 }
 
@@ -205,12 +249,15 @@ p.subtitle {
     margin-bottom: 4px;
 }
 
-.legend-gradient-risk {
-    background: linear-gradient(to right, #FEB24C, #FD8D3C, #FC4E2A, #E31A1C, #BD0026, #67000D);
+.legend-gradient-bfe {
+    background: linear-gradient(to right, #deebf7, #9ecae1, #4292c6, #08519c, #08306b);
 }
 
-.legend-gradient-bfe {
-    background: linear-gradient(to right, #7f0000, #d73027, #f46d43, #fdae61, #74add1, #313695, #1a1a2e);
+.legend-note {
+    font-size: 11px;
+    line-height: 1.45;
+    color: #444;
+    margin: 8px 0 10px 0;
 }
 
 .legend-gradient-labels {
@@ -240,18 +287,154 @@ p.subtitle {
     flex-shrink: 0;
 }
 
+.color-dot-outline {
+    background: transparent;
+    border: 2px solid;
+    box-sizing: border-box;
+}
+
+.disclaimer {
+    font-size: 11px;
+    line-height: 1.45;
+    color: #444;
+    margin: 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--swiss-grey);
+}
+
+/* --- SEARCH RESULT CARD --- */
+.result-card {
+    position: relative;
+    margin-top: 16px;
+    padding: 16px;
+    background: var(--swiss-white);
+    border-radius: 8px;
+    border: 1px solid var(--swiss-grey);
+}
+
+.result-card[hidden] { display: none; }
+
+.result-place {
+    font-size: 12px;
+    font-weight: 600;
+    color: #555;
+    margin-bottom: 10px;
+    padding-right: 20px;
+}
+
+.result-close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: none;
+    border: none;
+    font-size: 20px;
+    line-height: 1;
+    color: #666;
+    cursor: pointer;
+}
+
+.search-marker {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background-color: #ff3b30;
+    border: 3px solid white;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    box-sizing: border-box;
+}
+
+/* --- ZONE INFO (popup + result card) --- */
+.zone-badge {
+    display: inline-block;
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-bottom: 6px;
+}
+
+.zone-title { display: block; font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.zone-plain { font-size: 12px; line-height: 1.45; color: #333; margin: 0 0 8px 0; }
+
+.zone-floodway {
+    font-size: 12px;
+    line-height: 1.45;
+    color: #003580;
+    font-weight: 600;
+    margin: 0 0 8px 0;
+}
+
+.zone-facts {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+    font-size: 12px;
+    margin: 0 0 8px 0;
+}
+
+.zone-facts dt { color: #555; }
+.zone-facts dd { margin: 0; font-weight: 600; text-align: right; }
+
+.zone-insurance { font-size: 11px; line-height: 1.45; color: #555; margin: 0 0 8px 0; }
+
+.zone-link {
+    font-size: 12px;
+    font-weight: 600;
+    color: #003580;
+}
+
+/* --- ABOUT DIALOG --- */
+.about-dialog {
+    max-width: 560px;
+    width: calc(100% - 32px);
+    max-height: calc(100vh - 64px);
+    border: none;
+    border-radius: 10px;
+    padding: 28px 32px;
+    box-shadow: var(--ui-shadow);
+    font-family: var(--font-stack);
+    color: var(--swiss-black);
+}
+
+.about-dialog::backdrop { background: rgba(0,0,0,0.35); }
+
+.about-dialog h2 { font-size: 18px; margin: 0 0 12px 0; }
+.about-dialog h3 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #555;
+    margin: 20px 0 6px 0;
+}
+.about-dialog p, .about-dialog li { font-size: 13px; line-height: 1.55; }
+.about-dialog ul { padding-left: 20px; margin: 0; }
+.about-dialog a { color: #003580; }
+.about-footer { color: #666; font-size: 12px !important; margin-top: 20px; }
+
+.dialog-close {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    background: none;
+    border: none;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+    color: #555;
+}
+
 /* --- POPUP --- */
 .maplibregl-popup-content {
     padding: 16px;
     font-family: var(--font-stack);
     box-shadow: var(--ui-shadow);
     border-radius: 4px;
-    max-width: 260px;
     border: 1px solid #eee;
 }
-
-.popup-zone { font-size: 16px; font-weight: 700; display: block; margin-bottom: 4px; }
-.popup-desc { font-size: 12px; color: #666; line-height: 1.4; }
 
 /* --- LOADING SCREEN --- */
 #loader {
@@ -279,7 +462,7 @@ p.subtitle {
     margin-bottom: 16px;
 }
 
-.loader-text { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.loader-text { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; max-width: 280px; text-align: center; }
 
 @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 .fade-out { opacity: 0; pointer-events: none; }
@@ -295,7 +478,10 @@ p.subtitle {
         box-sizing: border-box;
         padding: 20px 20px 10px 20px;
         gap: 16px;
+        max-height: 75vh;
     }
+
+    .about-dialog { padding: 24px 20px; }
 
     .ui-toggle-btn {
         display: flex;
