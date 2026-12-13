@@ -6,10 +6,12 @@
     <title>Riesgo de Inundación PR</title>
 
     <!-- Favicon -->
-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <link rel="icon" type="image/x-icon" href="favicon.ico?v=2" />
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+    <link rel="icon" type="image/svg+xml" sizes="any" href="logo.svg">
+    <link rel="manifest" href="manifest.json">
 
     <!-- Google Analytics -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-GLQ3KMPLMB"></script>
@@ -39,24 +41,26 @@
         <div class="loader-text" data-i18n="loading">Cargando datos…</div>
     </div>
 
+    <header class="title-row">
+        <img class="brand" src="logo.svg" width="42" height="42" alt="">
+        <h1 data-i18n="title">Riesgo de Inundación PR</h1>
+        <div class="header-actions">
+            <button id="btn-about" class="link-btn" data-i18n="about">Acerca de</button>
+            <button id="btn-lang" class="lang-btn" aria-label="English">EN</button>
+        </div>
+    </header>
+
     <!-- UI Panel -->
     <div class="ui-panel is-collapsed">
 
         <!-- HEADER (Always Visible) -->
         <div class="ui-header">
-            <div class="title-row">
-                <h1 data-i18n="title">Riesgo de Inundación PR</h1>
-                <div class="header-actions">
-                    <button id="btn-about" class="link-btn" data-i18n="about">Acerca de</button>
-                    <button id="btn-lang" class="lang-btn" aria-label="English">EN</button>
-                </div>
-            </div>
             <p class="subtitle" data-i18n="subtitle">Busca una dirección para ver su zona de inundación de FEMA.</p>
 
             <!-- Search -->
             <div class="search-container">
                 <div class="search-box">
-                    <input type="text" id="search-input" data-i18n-placeholder="searchPlaceholder" placeholder="Busca un pueblo o calle…" />
+                    <input type="text" id="search-input" data-i18n-aria="searchPlaceholder" aria-label="Busca un pueblo o calle…" data-i18n-placeholder="searchPlaceholder" placeholder="Busca un pueblo o calle…" />
                     <button id="search-button" data-i18n-aria="searchButton" aria-label="Buscar">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="11" cy="11" r="8"></circle>
@@ -72,7 +76,7 @@
         </div>
 
         <!-- DETAILS (Collapsible) -->
-        <div class="ui-details">
+        <div class="ui-details" id="map-details">
             <!-- Basemap toggle -->
             <div class="toggle-group">
                 <button id="btn-simple" class="toggle-btn active" data-i18n="basemapMap">Mapa</button>
@@ -135,7 +139,8 @@
         </div>
 
         <!-- COLLAPSE BUTTON (Mobile Only) -->
-        <button id="ui-collapse-btn" class="ui-toggle-btn" data-i18n-aria="toggleDetails" aria-label="Mostrar u ocultar detalles">
+        <button id="ui-collapse-btn" aria-controls="map-details" aria-expanded="false" class="ui-toggle-btn" data-i18n-aria="toggleDetails" aria-label="Mostrar u ocultar detalles">
+            <span data-i18n="layers"></span>
             <svg class="toggle-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="18 15 12 9 6 15"></polyline>
             </svg>

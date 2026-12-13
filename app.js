@@ -60,11 +60,11 @@ const BASEMAP_LAYERS = [
     { id: 'bg', type: 'background', paint: { 'background-color': '#ffffff' } },
     {
         id: 'water', type: 'fill', source: 'basemap', 'source-layer': 'water',
-        paint: { 'fill-color': '#e8edf2' }
+        paint: { 'fill-color': '#d3e8ef' }
     },
     {
         id: 'waterway', type: 'line', source: 'basemap', 'source-layer': 'waterway', minzoom: 11,
-        paint: { 'line-color': '#e8edf2', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.5, 16, 3] }
+        paint: { 'line-color': '#d3e8ef', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.5, 16, 3] }
     },
     {
         id: 'building', type: 'fill', source: 'basemap', 'source-layer': 'building', minzoom: 14,
@@ -85,6 +85,18 @@ const BASEMAP_LAYERS = [
 ];
 
 // === MAP INITIALIZATION ===
+const mobileLayout = window.matchMedia('(max-width: 760px)');
+
+function panelOffset() {
+    const panel = document.querySelector('.ui-panel').getBoundingClientRect();
+    return mobileLayout.matches ? [0, -panel.height / 2] : [panel.right / 2, 0];
+}
+
+function setCollapsed(collapsed) {
+    document.querySelector('.ui-panel').classList.toggle('is-collapsed', collapsed);
+    document.getElementById('ui-collapse-btn').setAttribute('aria-expanded', String(!collapsed));
+}
+
 let map;
 let searchResultMarker = null;
 let activePopup = null;
@@ -126,12 +138,27 @@ function initMap() {
         },
         center: CONFIG.center,
         zoom: CONFIG.zoom,
+        minZoom: 7, // Lowest level available in the flood archive
         maxZoom: CONFIG.maxZoom,
         pitch: 0,
         attributionControl: false
     });
 
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-right');
+
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+
+    // Size the overview to the space beside or above the panel.
+    const offset = panelOffset();
+    const overview = map.cameraForBounds([[-67.32, 17.86], [-65.2, 18.57]], {
+        padding: { left: 24 + offset[0] * 2, right: 24, top: 24, bottom: 24 - offset[1] * 2 }
+    });
+    map.easeTo({
+        center: [-66.26, 18.22],
+        zoom: Math.max(7, overview?.zoom ?? CONFIG.zoom),
+        offset,
+        duration: 0
+    });
 
     map.on('load', () => {
         loadFloodData();
@@ -394,17 +421,10 @@ async function performSearch() {
             searchStatus.textContent = '';
 
             // Collapse details on mobile after search (result card stays visible)
-            const uiPanel = document.querySelector('.ui-panel');
-            if (window.innerWidth <= 600) {
-                uiPanel.classList.add('is-collapsed');
+            if (mobileLayout.matches) {
+                setCollapsed(true);
                 searchInputEl.blur();
             }
-
-            map.flyTo({
-                center: [lon, lat],
-                zoom: 15,
-                essential: true
-            });
 
             if (searchResultMarker) searchResultMarker.remove();
 
@@ -421,9 +441,18 @@ async function performSearch() {
                         map.project([lon, lat]), { layers: ['flood-fill'] });
                     lastResult = { name, query, props: mostSevere(features) };
                     renderResultCard();
+                    if (mobileLayout.matches) {
+                        map.easeTo({ center: [lon, lat], offset: panelOffset(), duration: 0 });
+                    }
                 });
             });
 
+            const destination = { center: [lon, lat], zoom: 15, offset: panelOffset() };
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                map.easeTo({ ...destination, duration: 0 });
+            } else {
+                map.flyTo(destination);
+            }
         } else {
             searchStatus.textContent = t('noResults');
         }
@@ -474,13 +503,10 @@ function initUI() {
     const uiPanel = document.querySelector('.ui-panel');
     const collapseBtn = document.getElementById('ui-collapse-btn');
 
-    // Show panel expanded on desktop by default
-    if (window.innerWidth > 600) {
-        uiPanel.classList.remove('is-collapsed');
-    }
-
+    setCollapsed(mobileLayout.matches);
+    mobileLayout.addEventListener('change', event => setCollapsed(event.matches));
     collapseBtn.addEventListener('click', () => {
-        uiPanel.classList.toggle('is-collapsed');
+        setCollapsed(!uiPanel.classList.contains('is-collapsed'));
     });
 
     // Map/Satellite toggle
