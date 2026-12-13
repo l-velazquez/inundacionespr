@@ -319,6 +319,17 @@ function escapeHtml(s) {
     }[c]));
 }
 
+const ICONS = {
+    town: '<path d="M2 21h20M4 21V4h10v17m0-12h6v12M8 8h2m-2 4h2m-2 4h2m7-3h.5M17 17h.5"/>',
+    pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+    warning: '<path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3Z M12 9v5m0 3v.1"/>',
+    external: '<path d="M6 18 18 6M6 6h12v12"/>'
+};
+
+function icon(name) {
+    return `<svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
+}
+
 function renderZoneHtml(props, femaQuery) {
     if (!props) {
         return `
@@ -348,12 +359,12 @@ function renderZoneHtml(props, femaQuery) {
         <span class="zone-badge" style="background:${color}">${t('zone')} ${escapeHtml(zone)}</span>
         <span class="zone-title">${name}</span>
         <p class="zone-plain">${plain}</p>
-        ${props.IS_FLOODWAY ? `<p class="zone-floodway">⚠ ${t('floodwayWarning')}</p>` : ''}
+        ${props.IS_FLOODWAY ? `<p class="zone-floodway">${icon('warning')} ${t('floodwayWarning')}</p>` : ''}
         <dl class="zone-facts">
             ${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}
         </dl>
         <p class="zone-insurance">${isSfha ? t('insuranceRequired') : t('insuranceRecommended')}</p>
-        <a class="zone-link" href="${femaUrl}" target="_blank" rel="noopener">${t('officialMap')} ↗</a>`;
+        <a class="zone-link" href="${femaUrl}" target="_blank" rel="noopener">${t('officialMap')} ${icon('external')}</a>`;
 }
 
 // Overlapping polygons are possible; report the most severe one
@@ -627,7 +638,7 @@ function renderSuggestions(items) {
     }
     list.innerHTML = items.map((it, i) => `
         <li id="search-option-${i}" role="option" data-index="${i}" class="search-option" aria-selected="false">
-            <span class="search-option-icon" aria-hidden="true">${it.kind === 'town' ? '🏙' : '📍'}</span>
+            ${icon(it.kind === 'town' ? 'town' : 'pin')}
             <span class="search-option-text">
                 <span class="search-option-name">${escapeHtml(it.name)}</span>
                 ${it.detail ? `<span class="search-option-detail">${escapeHtml(it.detail)}</span>` : ''}
@@ -729,7 +740,7 @@ function renderResultCard() {
     }
     card.innerHTML = `
         <button class="result-close" aria-label="${t('close')}">&times;</button>
-        <div class="result-place">${lastResult.town ? '🏙' : '📍'} ${escapeHtml(lastResult.name)}</div>
+        <div class="result-place">${icon(lastResult.town ? 'town' : 'pin')} ${escapeHtml(lastResult.name)}</div>
         ${lastResult.town
             ? `<p class="zone-plain">${t('townHint')}</p>`
             : `<div class="zone-info">${renderZoneHtml(lastResult.props, lastResult.query)}</div>`}`;

@@ -156,7 +156,14 @@ h1 { font-size: 21px; margin: 0; letter-spacing: -0.035em; }
     cursor: pointer;
 }
 .search-option:hover, .search-option[aria-selected="true"] { background: #deeff1; }
-.search-option-icon { font-size: 14px; line-height: 1.4; }
+.ui-icon {
+    width: 1.2em;
+    height: 1.2em;
+    flex-shrink: 0;
+    vertical-align: -0.2em;
+}
+.search-option > .ui-icon, .result-place > .ui-icon { color: var(--accent); }
+.search-option > .ui-icon { width: 18px; height: 18px; }
 .search-option-text { display: flex; flex-direction: column; min-width: 0; }
 .search-option-name { font-size: 14px; font-weight: 600; color: var(--ink); }
 .search-option-detail {
