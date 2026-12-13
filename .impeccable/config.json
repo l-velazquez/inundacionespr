@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "styles.css"
+        ],
+        "createdAt": "2026-12-13T23:41:20.764Z",
+        "reason": "Claude: flagged rule at styles.css L436 is .loader-spinner, a circular loading ring whose colored top border is the spinner itself, not an accent card"
+      }
+    ]
+  }
+}

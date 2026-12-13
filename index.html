@@ -60,7 +60,7 @@
             <!-- Search -->
             <div class="search-container">
                 <div class="search-box">
-                    <input type="text" id="search-input" data-i18n-aria="searchPlaceholder" aria-label="Busca un pueblo o calle…" data-i18n-placeholder="searchPlaceholder" placeholder="Busca un pueblo o calle…" />
+                    <input type="text" id="search-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results" autocomplete="off" data-i18n-aria="searchPlaceholder" aria-label="Busca un pueblo o calle…" data-i18n-placeholder="searchPlaceholder" placeholder="Busca un pueblo o calle…" />
                     <button id="search-button" data-i18n-aria="searchButton" aria-label="Buscar">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="11" cy="11" r="8"></circle>
@@ -69,6 +69,7 @@
                     </button>
                 </div>
                 <div id="search-status" aria-live="polite"></div>
+                <ul id="search-results" class="search-results" role="listbox" data-i18n-aria="searchResults" aria-label="Resultados" hidden></ul>
             </div>
 
             <!-- Search result: zone at the searched address -->
@@ -163,6 +164,7 @@
 
     <!-- App JavaScript -->
     <script src="i18n.js"></script>
+    <script src="municipios.js"></script>
     <script src="app.js"></script>
 </body>
 </html>

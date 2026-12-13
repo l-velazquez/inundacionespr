@@ -14,6 +14,10 @@ const STRINGS = {
         searching: 'Buscando…',
         noResults: 'No se encontraron resultados.',
         searchError: 'Error al buscar. Intenta de nuevo.',
+        searchResults: 'Resultados',
+        chooseResult: 'Varios lugares coinciden. Elige uno:',
+        townLabel: 'Municipio',
+        townHint: 'Un municipio tiene muchas zonas. Toca un punto en el mapa o busca una calle para ver su zona de inundación.',
         basemapMap: 'Mapa',
         basemapSatellite: 'Satélite',
         layers: 'Capas y leyenda',
@@ -88,7 +92,7 @@ const STRINGS = {
                 <li>Los límites de las zonas se simplificaron para el mapa; cerca de un borde, verifica con el mapa oficial.</li>
             </ul>
 
-            <p class="about-footer">Búsqueda de direcciones: OpenStreetMap Nominatim. Mapa base: OpenFreeMap, © OpenMapTiles, © colaboradores de OpenStreetMap; satélite: Esri.</p>
+            <p class="about-footer">Búsqueda de direcciones: Photon (komoot) y OpenStreetMap Nominatim; límites municipales de OpenStreetMap. Mapa base: OpenFreeMap, © OpenMapTiles, © colaboradores de OpenStreetMap; satélite: Esri.</p>
         `,
     },
 
@@ -106,6 +110,10 @@ const STRINGS = {
         searching: 'Searching…',
         noResults: 'No results found.',
         searchError: 'Search failed. Please try again.',
+        searchResults: 'Results',
+        chooseResult: 'Several places match. Pick one:',
+        townLabel: 'Municipality',
+        townHint: 'A municipality has many zones. Tap a spot on the map or search a street to see its flood zone.',
         basemapMap: 'Map',
         basemapSatellite: 'Satellite',
         layers: 'Layers and legend',
@@ -179,7 +187,7 @@ const STRINGS = {
                 <li>Zone boundaries were simplified for the map; near an edge, check the official map.</li>
             </ul>
 
-            <p class="about-footer">Address search: OpenStreetMap Nominatim. Basemap: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors; satellite: Esri.</p>
+            <p class="about-footer">Address search: Photon (komoot) and OpenStreetMap Nominatim; municipal boundaries from OpenStreetMap. Basemap: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors; satellite: Esri.</p>
         `,
     },
 };

@@ -6,7 +6,8 @@ const CONFIG = {
     // Built by scripts/build_tiles.sh (vector tiles, layer "flood")
     floodTiles: 'data/flood_zones.pmtiles',
     floodSourceLayer: 'flood',
-    searchViewbox: '-67.95,18.52,-65.22,17.92'
+    searchViewbox: '-67.95,18.52,-65.22,17.92', // Nominatim: west,north,east,south
+    searchBbox: '-67.95,17.92,-65.22,18.52'     // Photon: west,south,east,north
 };
 
 // Continuous gradient stops mapped to RISK_SCORE (0–10)
@@ -385,80 +386,339 @@ function setupPopups() {
 }
 
 // === SEARCH FUNCTIONALITY ===
-function initSearch() {
-    const searchInputEl = document.getElementById('search-input');
-    const searchButton = document.getElementById('search-button');
+// Typing: instant town matches + Photon suggestions (built for search-as-you-type).
+// Enter/button: same lookup, falling back to Nominatim (which forbids autocomplete).
+// Every query is tried as typed, then with PR abbreviations expanded, then stripped.
+const PHOTON_URL = 'https://photon.komoot.io/api/';
+const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
+const SUGGEST_DELAY_MS = 250;
+const MAX_TOWNS = 4;
+const MAX_PLACES = 6;
 
-    searchButton.addEventListener('click', performSearch);
-    searchInputEl.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') {
-            performSearch();
-        }
+const normalize = s => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+
+const ABBREVIATIONS = [
+    [/\burb\.?(?=\s)/gi, 'Urbanización'],
+    [/\bbo\.?(?=\s)/gi, 'Barrio'],
+    [/\bres\.?(?=\s)/gi, 'Residencial'],
+    [/\bave?\.?(?=\s)/gi, 'Avenida'],
+    [/\bcarr?\.?(?=\s)/gi, 'Carretera'],
+    [/\bc\/\s*/gi, 'Calle '],
+];
+// Words that often aren't part of the OSM name ("Urb Levittown" → "Levittown")
+const DROPPABLE = /\b(urb\.?|urbanizaci[oó]n|bo\.?|barrio|sector|sect\.?|res\.?|residencial|comunidad|parcelas)(?=\s|$)/gi;
+
+function queryVariants(raw) {
+    const base = raw.replace(/,?\s*(puerto rico|p\.?r\.?)\s*$/i, '').replace(/\s+/g, ' ').trim();
+    let expanded = base;
+    for (const [re, full] of ABBREVIATIONS) expanded = expanded.replace(re, full);
+    const stripped = expanded.replace(DROPPABLE, ' ').replace(/\s+/g, ' ').trim();
+    return [...new Set([base, expanded, stripped])].filter(Boolean);
+}
+
+function matchTowns(query) {
+    const q = normalize(query);
+    if (q.length < 2) return [];
+    const starts = [], words = [];
+    for (const [name, w, s, e, n] of MUNICIPIOS) {
+        const nn = normalize(name);
+        const item = { kind: 'town', name, detail: t('townLabel'), bbox: [w, s, e, n] };
+        if (nn.startsWith(q)) starts.push(item);
+        else if (nn.split(' ').some(word => word.startsWith(q))) words.push(item);
+    }
+    return [...starts, ...words].slice(0, MAX_TOWNS);
+}
+
+const townNames = new Set(MUNICIPIOS.map(m => normalize(m[0])));
+
+function placeDetail(parts, name) {
+    const seen = new Set([normalize(name)]);
+    return parts.filter(p => {
+        if (!p || seen.has(normalize(p))) return false;
+        seen.add(normalize(p));
+        return true;
+    }).join(', ');
+}
+
+function fromPhoton(f) {
+    const p = f.properties;
+    const street = [p.street, p.housenumber].filter(Boolean).join(' ');
+    const name = p.name || street;
+    if (!name || p.state !== 'Puerto Rico') return null;
+    // Municipalities come from the local list instead
+    const isPlace = p.osm_key === 'place' || p.osm_key === 'boundary';
+    if (isPlace && townNames.has(normalize(name)) && (!p.county || normalize(p.county) === normalize(name))) return null;
+    const [lon, lat] = f.geometry.coordinates;
+    // Photon extent is [west, north, east, south]
+    const bbox = p.extent ? [p.extent[0], p.extent[3], p.extent[2], p.extent[1]] : null;
+    return {
+        kind: 'place', name, lon, lat, bbox,
+        detail: placeDetail([p.name ? street : null, p.locality, p.district, p.city, p.county], name),
+    };
+}
+
+function fromNominatim(r) {
+    const [name, ...rest] = r.display_name.split(',').map(s => s.trim());
+    const detail = rest.filter(s => !/^(Puerto Rico|United States.*|Estados Unidos.*|\d{5})$/.test(s));
+    const [s, n, w, e] = r.boundingbox.map(Number);
+    return { kind: 'place', name, lon: +r.lon, lat: +r.lat, bbox: [w, s, e, n], detail: placeDetail(detail, name) };
+}
+
+function dedupe(items) {
+    const seen = new Set();
+    return items.filter(it => {
+        const key = it.kind === 'town' ? it.name
+            : `${normalize(it.name)}|${normalize(it.detail)}`; // same name + area = same place to a reader
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
     });
 }
 
-async function performSearch() {
-    const searchInputEl = document.getElementById('search-input');
-    const searchStatus = document.getElementById('search-status');
-    const query = searchInputEl.value.trim();
+async function searchPhoton(query, signal) {
+    for (const q of queryVariants(query)) {
+        const params = new URLSearchParams({ q, limit: 10, bbox: CONFIG.searchBbox });
+        const res = await fetch(`${PHOTON_URL}?${params}`, { signal });
+        if (!res.ok) throw new Error('Photon error');
+        const items = dedupe((await res.json()).features.map(fromPhoton).filter(Boolean));
+        if (items.length) return items.slice(0, MAX_PLACES);
+    }
+    return [];
+}
 
+async function searchNominatim(query, signal) {
+    const variants = queryVariants(query);
+    const q = variants[variants.length - 1];
+    const params = new URLSearchParams({
+        q: `${q}, Puerto Rico`, format: 'json', limit: MAX_PLACES, bounded: 1,
+        viewbox: CONFIG.searchViewbox, 'accept-language': currentLang,
+    });
+    const res = await fetch(`${NOMINATIM_URL}?${params}`, { signal });
+    if (!res.ok) throw new Error('Nominatim error');
+    return dedupe((await res.json()).map(fromNominatim));
+}
+
+const search = {
+    items: [],
+    active: -1,
+    timer: null,
+    controller: null,
+};
+
+function initSearch() {
+    const input = document.getElementById('search-input');
+    const button = document.getElementById('search-button');
+    const list = document.getElementById('search-results');
+
+    input.addEventListener('input', () => {
+        clearTimeout(search.timer);
+        const query = input.value.trim();
+        const towns = matchTowns(query);
+        setStatus('');
+        renderSuggestions(towns);
+        if (query.length < 3) {
+            if (search.controller) search.controller.abort();
+            return;
+        }
+        search.timer = setTimeout(() => suggest(query, towns), SUGGEST_DELAY_MS);
+    });
+
+    input.addEventListener('keydown', (event) => {
+        const open = !list.hidden && search.items.length;
+        if (event.key === 'ArrowDown' && open) {
+            event.preventDefault();
+            setActive((search.active + 1) % search.items.length);
+        } else if (event.key === 'ArrowUp' && open) {
+            event.preventDefault();
+            setActive((search.active - 1 + search.items.length) % search.items.length);
+        } else if (event.key === 'Enter') {
+            event.preventDefault();
+            if (open && search.active >= 0) selectItem(search.items[search.active]);
+            else performSearch();
+        } else if (event.key === 'Escape') {
+            closeSuggestions();
+        }
+    });
+
+    button.addEventListener('click', performSearch);
+
+    // mousedown so the choice lands before the input loses focus
+    list.addEventListener('mousedown', (event) => {
+        const li = event.target.closest('[data-index]');
+        if (!li) return;
+        event.preventDefault();
+        selectItem(search.items[Number(li.dataset.index)]);
+    });
+
+    document.addEventListener('click', (event) => {
+        if (!event.target.closest('.search-container')) closeSuggestions();
+    });
+}
+
+function setStatus(text) {
+    document.getElementById('search-status').textContent = text;
+}
+
+async function suggest(query, towns) {
+    if (search.controller) search.controller.abort();
+    search.controller = new AbortController();
+    try {
+        const places = await searchPhoton(query, search.controller.signal);
+        renderSuggestions(dedupe([...towns, ...places]));
+    } catch (error) {
+        // Suggestions are best effort; Enter still runs a full search
+        if (error.name !== 'AbortError') renderSuggestions(towns);
+    }
+}
+
+async function performSearch() {
+    const input = document.getElementById('search-input');
+    const query = input.value.trim();
     if (!query) return;
 
-    searchStatus.textContent = t('searching');
-    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query + ', Puerto Rico')}&format=json&limit=1&bounded=1&viewbox=${CONFIG.searchViewbox}&accept-language=${currentLang}`;
+    clearTimeout(search.timer);
+    if (search.controller) search.controller.abort();
+    search.controller = new AbortController();
+    const { signal } = search.controller;
 
+    // Exact town name goes straight there
+    const towns = matchTowns(query);
+    if (towns.length && normalize(towns[0].name) === normalize(query)) {
+        selectItem(towns[0]);
+        return;
+    }
+
+    setStatus(t('searching'));
     try {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error('Network error');
-        const data = await response.json();
+        let places = await searchPhoton(query, signal).catch(error => {
+            if (error.name === 'AbortError') throw error;
+            return [];
+        });
+        if (!places.length) places = await searchNominatim(query, signal);
+        const items = dedupe([...towns, ...places]);
 
-        if (data && data.length > 0) {
-            const result = data[0];
-            const lat = parseFloat(result.lat);
-            const lon = parseFloat(result.lon);
-            const name = result.display_name.split(',')[0];
-
-            searchStatus.textContent = '';
-
-            // Collapse details on mobile after search (result card stays visible)
-            if (mobileLayout.matches) {
-                setCollapsed(true);
-                searchInputEl.blur();
-            }
-
-            if (searchResultMarker) searchResultMarker.remove();
-
-            const el = document.createElement('div');
-            el.className = 'search-marker';
-            searchResultMarker = new maplibregl.Marker({ element: el })
-                .setLngLat([lon, lat])
-                .addTo(map);
-
-            // Once tiles at the destination have rendered, find the zone at the point
-            map.once('moveend', () => {
-                map.once('idle', () => {
-                    const features = map.queryRenderedFeatures(
-                        map.project([lon, lat]), { layers: ['flood-fill'] });
-                    lastResult = { name, query, props: mostSevere(features) };
-                    renderResultCard();
-                    if (mobileLayout.matches) {
-                        map.easeTo({ center: [lon, lat], offset: panelOffset(), duration: 0 });
-                    }
-                });
-            });
-
-            const destination = { center: [lon, lat], zoom: 15, offset: panelOffset() };
-            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                map.easeTo({ ...destination, duration: 0 });
-            } else {
-                map.flyTo(destination);
-            }
+        if (items.length === 0) {
+            closeSuggestions();
+            setStatus(t('noResults'));
+        } else if (items.length === 1) {
+            selectItem(items[0]);
         } else {
-            searchStatus.textContent = t('noResults');
+            setStatus(t('chooseResult'));
+            renderSuggestions(items);
+            input.focus();
         }
     } catch (error) {
-        searchStatus.textContent = t('searchError');
+        if (error.name === 'AbortError') return;
+        closeSuggestions();
+        setStatus(t('searchError'));
     }
+}
+
+function renderSuggestions(items) {
+    const input = document.getElementById('search-input');
+    const list = document.getElementById('search-results');
+    search.items = items;
+    search.active = -1;
+    input.removeAttribute('aria-activedescendant');
+
+    if (!items.length) {
+        closeSuggestions();
+        return;
+    }
+    list.innerHTML = items.map((it, i) => `
+        <li id="search-option-${i}" role="option" data-index="${i}" class="search-option" aria-selected="false">
+            <span class="search-option-icon" aria-hidden="true">${it.kind === 'town' ? '🏙' : '📍'}</span>
+            <span class="search-option-text">
+                <span class="search-option-name">${escapeHtml(it.name)}</span>
+                ${it.detail ? `<span class="search-option-detail">${escapeHtml(it.detail)}</span>` : ''}
+            </span>
+        </li>`).join('');
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    // The previous result would sit under the list; it comes back if the list closes unused
+    document.getElementById('result-card').hidden = true;
+}
+
+function setActive(index) {
+    const input = document.getElementById('search-input');
+    const options = document.querySelectorAll('#search-results .search-option');
+    options.forEach((el, i) => el.setAttribute('aria-selected', String(i === index)));
+    search.active = index;
+    input.setAttribute('aria-activedescendant', `search-option-${index}`);
+    options[index].scrollIntoView({ block: 'nearest' });
+}
+
+function closeSuggestions() {
+    const input = document.getElementById('search-input');
+    const list = document.getElementById('search-results');
+    list.hidden = true;
+    list.innerHTML = '';
+    search.items = [];
+    search.active = -1;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+    renderResultCard();
+}
+
+function selectItem(item) {
+    const input = document.getElementById('search-input');
+    clearTimeout(search.timer);
+    if (search.controller) search.controller.abort();
+    lastResult = null; // replaced once the new place is resolved
+    closeSuggestions();
+    setStatus('');
+    input.value = item.detail && item.kind === 'place' ? `${item.name}, ${item.detail}` : item.name;
+
+    if (mobileLayout.matches) {
+        setCollapsed(true);
+        input.blur();
+    }
+    if (searchResultMarker) searchResultMarker.remove();
+    searchResultMarker = null;
+
+    const instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (item.kind === 'town') {
+        // A whole town has many zones: frame it and let the user tap a spot
+        lastResult = { name: item.name, town: true };
+        renderResultCard();
+        const [w, s, e, n] = item.bbox;
+        map.fitBounds([[w, s], [e, n]], { padding: fitPadding(), ...(instant && { duration: 0 }) });
+        return;
+    }
+
+    const { lon, lat, name } = item;
+    const el = document.createElement('div');
+    el.className = 'search-marker';
+    searchResultMarker = new maplibregl.Marker({ element: el })
+        .setLngLat([lon, lat])
+        .addTo(map);
+
+    // Once tiles at the destination have rendered, find the zone at the point
+    map.once('moveend', () => {
+        map.once('idle', () => {
+            const features = map.queryRenderedFeatures(
+                map.project([lon, lat]), { layers: ['flood-fill'] });
+            lastResult = { name, query: input.value, props: mostSevere(features) };
+            renderResultCard();
+            if (mobileLayout.matches) {
+                map.easeTo({ center: [lon, lat], offset: panelOffset(), duration: 0 });
+            }
+        });
+    });
+
+    const destination = { center: [lon, lat], zoom: 16, offset: panelOffset() };
+    if (instant) map.easeTo({ ...destination, duration: 0 });
+    else map.flyTo(destination);
+}
+
+// Keep fitted bounds clear of the floating panel
+function fitPadding() {
+    const panel = document.querySelector('.ui-panel').getBoundingClientRect();
+    const pad = 40;
+    return mobileLayout.matches
+        ? { top: pad, right: pad, left: pad, bottom: panel.height + pad }
+        : { top: pad, right: pad, bottom: pad, left: panel.right + pad };
 }
 
 function renderResultCard() {
@@ -469,8 +729,10 @@ function renderResultCard() {
     }
     card.innerHTML = `
         <button class="result-close" aria-label="${t('close')}">&times;</button>
-        <div class="result-place">📍 ${escapeHtml(lastResult.name)}</div>
-        <div class="zone-info">${renderZoneHtml(lastResult.props, lastResult.query)}</div>`;
+        <div class="result-place">${lastResult.town ? '🏙' : '📍'} ${escapeHtml(lastResult.name)}</div>
+        ${lastResult.town
+            ? `<p class="zone-plain">${t('townHint')}</p>`
+            : `<div class="zone-info">${renderZoneHtml(lastResult.props, lastResult.query)}</div>`}`;
     card.querySelector('.result-close').onclick = () => {
         lastResult = null;
         renderResultCard();
@@ -536,6 +798,7 @@ function initUI() {
     document.getElementById('btn-lang').onclick = () => {
         setLanguage(currentLang === 'es' ? 'en' : 'es');
         renderResultCard();
+        closeSuggestions();
         if (activePopup) activePopup.remove();
     };
 }
