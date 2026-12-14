@@ -45,7 +45,7 @@ async function main() {
     page.on('pageerror', error => console.error(error));
     await page.goto(`http://127.0.0.1:${server.address().port}/scripts/share-card.html`);
     for (const [town, bbox] of jobs) {
-        await page.evaluate(bbox => window.frame(bbox), bbox);
+        await page.evaluate(([bbox, town]) => window.frame(bbox, town), [bbox, town]);
         for (const lang of ['es', 'en']) {
             await page.evaluate(([lang, town]) => window.label(lang, town), [lang, town]);
             const file = path.join(root, shareImage(lang, town));

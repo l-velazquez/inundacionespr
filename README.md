@@ -62,6 +62,18 @@ node scripts/build-share-images.cjs san-juan   # or just some slugs
 node scripts/build-pages.cjs
 ```
 
+Town cards outline the selected municipio and dim neighboring land. The
+generalized outlines in `scripts/share-boundaries.json` are for previews only.
+To refresh them, download the Census Bureau's [2024 county cartographic
+boundaries](https://www2.census.gov/geo/tiger/GENZ2024/shp/cb_2024_us_county_500k.zip)
+and run GDAL from the project root with the ZIP in that directory:
+
+```bash
+ogr2ogr -overwrite -f GeoJSON -where "STATEFP='72'" -select NAME -t_srs EPSG:4326 \
+  -lco COORDINATE_PRECISION=5 scripts/share-boundaries.json \
+  /vsizip/cb_2024_us_county_500k.zip
+```
+
 Social networks cache previews. After changing an image, re-scrape the page
 in Facebook's Sharing Debugger or LinkedIn's Post Inspector.
 
