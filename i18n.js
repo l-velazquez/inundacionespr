@@ -1,11 +1,9 @@
 // === TRANSLATIONS (Spanish default, English secondary) ===
 const STRINGS = {
     es: {
-        pageTitle: 'Riesgo de Inundación PR',
         loading: 'Cargando datos…',
         loadError: 'No se pudieron cargar los datos de inundación. Recarga la página.',
         title: 'Riesgo de Inundación PR',
-        about: 'Acerca de',
         subtitle: 'Busca una dirección para ver su zona de inundación de FEMA.',
         searchPlaceholder: 'Busca un pueblo o calle…',
         searchButton: 'Buscar',
@@ -97,11 +95,9 @@ const STRINGS = {
     },
 
     en: {
-        pageTitle: 'Puerto Rico Flood Risk',
         loading: 'Loading data…',
         loadError: 'Could not load flood data. Please reload the page.',
         title: 'Flood Risk PR',
-        about: 'About',
         subtitle: 'Search an address to see its FEMA flood zone.',
         searchPlaceholder: 'Search a town or street…',
         searchButton: 'Search',
@@ -192,37 +188,9 @@ const STRINGS = {
     },
 };
 
-let currentLang = localStorage.getItem('lang') === 'en' ? 'en' : 'es';
+if (typeof module !== 'undefined') module.exports = STRINGS;
+const currentLang = typeof document === 'undefined' ? 'es' : document.documentElement.lang;
 
 function t(key) {
     return STRINGS[currentLang][key] ?? STRINGS.es[key] ?? key;
-}
-
-// Apply translations to all tagged elements
-function applyTranslations() {
-    document.documentElement.lang = currentLang;
-    document.title = t('pageTitle');
-
-    document.querySelectorAll('[data-i18n]').forEach(el => {
-        el.textContent = t(el.dataset.i18n);
-    });
-    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-        el.placeholder = t(el.dataset.i18nPlaceholder);
-    });
-    document.querySelectorAll('[data-i18n-aria]').forEach(el => {
-        el.setAttribute('aria-label', t(el.dataset.i18nAria));
-    });
-
-    document.getElementById('about-content').innerHTML = t('aboutHtml');
-
-    // Button shows the language you can switch TO
-    const langBtn = document.getElementById('btn-lang');
-    langBtn.textContent = currentLang === 'es' ? 'EN' : 'ES';
-    langBtn.setAttribute('aria-label', currentLang === 'es' ? 'English' : 'Español');
-}
-
-function setLanguage(lang) {
-    currentLang = lang;
-    localStorage.setItem('lang', lang);
-    applyTranslations();
 }

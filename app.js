@@ -4,7 +4,7 @@ const CONFIG = {
     zoom: 9,
     maxZoom: 18,
     // Built by scripts/build_tiles.sh (vector tiles, layer "flood")
-    floodTiles: 'data/flood_zones.pmtiles',
+    floodTiles: new URL('data/flood_zones.pmtiles', document.currentScript.src).href,
     floodSourceLayer: 'flood',
     searchViewbox: '-67.95,18.52,-65.22,17.92', // Nominatim: west,north,east,south
     searchBbox: '-67.95,17.92,-65.22,18.52'     // Photon: west,south,east,north
@@ -101,7 +101,7 @@ function setCollapsed(collapsed) {
 let map;
 let searchResultMarker = null;
 let activePopup = null;
-let lastResult = null; // { name, query, props } — re-rendered on language change
+let lastResult = null;
 
 function initMap() {
     const protocol = new pmtiles.Protocol();
@@ -222,11 +222,9 @@ function updateFloodPaint() {
 
 // === FLOOD DATA ===
 function loadFloodData() {
-    const tilesUrl = new URL(CONFIG.floodTiles, window.location.href).href;
-
     map.addSource('flood-data', {
         type: 'vector',
-        url: `pmtiles://${tilesUrl}`,
+        url: `pmtiles://${CONFIG.floodTiles}`,
         attribution: 'FEMA NFHL (2021)'
     });
 
@@ -805,20 +803,39 @@ function initUI() {
         if (e.target === dialog) dialog.close(); // click on backdrop
     });
 
-    // Language toggle
-    document.getElementById('btn-lang').onclick = () => {
-        setLanguage(currentLang === 'es' ? 'en' : 'es');
-        renderResultCard();
-        closeSuggestions();
-        if (activePopup) activePopup.remove();
-    };
+    dialog.querySelectorAll('[data-center]').forEach(button => {
+        button.onclick = () => {
+            dialog.close();
+            resetSearchForArea();
+            map.easeTo({ center: button.dataset.center.split(',').map(Number),
+                zoom: 14, offset: panelOffset(), duration: 0 });
+        };
+    });
 }
 
-// === INITIALIZE EVERYTHING ===
+function resetSearchForArea() {
+    clearTimeout(search.timer);
+    search.controller?.abort();
+    setStatus('');
+    closeSuggestions();
+    document.getElementById('search-input').value = '';
+    if (searchResultMarker) searchResultMarker.remove();
+    searchResultMarker = null;
+    if (activePopup) activePopup.remove();
+    lastResult = null;
+    renderResultCard();
+    if (mobileLayout.matches) setCollapsed(true);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-    applyTranslations();
-    initMap();
-    initSearch();
+    document.getElementById('about-dialog').close();
     initUI();
+    initMap();
+    const town = MUNICIPIOS.find(([name]) => name === document.documentElement.dataset.town);
+    if (town) {
+        const [, w, s, e, n] = town;
+        map.fitBounds([[w, s], [e, n]], { padding: fitPadding(), duration: 0 });
+    }
+    initSearch();
     initColorToggle();
 });

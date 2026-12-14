@@ -82,3 +82,5 @@ const MUNICIPIOS = [
     ["Yabucoa", -66.011, 18.011, -65.795, 18.126],
     ["Yauco", -66.927, 17.955, -66.796, 18.171]
 ];
+
+if (typeof module !== 'undefined') module.exports = MUNICIPIOS;

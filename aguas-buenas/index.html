@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es" data-town="Aguas Buenas">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa de zonas inundables en Aguas Buenas, Puerto Rico | Datos de FEMA</title>
+    <meta name="description" content="Busca una dirección en Aguas Buenas, Puerto Rico y consulta las zonas inundables según datos de FEMA de 2021. Conoce las zonas AE y X y dónde ver el mapa oficial vigente.">
+    <link rel="canonical" href="https://l-velazquez.com/inundacionespr/aguas-buenas/">
+    <link rel="alternate" hreflang="es" href="https://l-velazquez.com/inundacionespr/aguas-buenas/">
+    <link rel="alternate" hreflang="en" href="https://l-velazquez.com/inundacionespr/en/aguas-buenas/">
+    <link rel="alternate" hreflang="x-default" href="https://l-velazquez.com/inundacionespr/aguas-buenas/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="es_PR">
+    <meta property="og:url" content="https://l-velazquez.com/inundacionespr/aguas-buenas/">
+    <meta property="og:title" content="Mapa de zonas inundables en Aguas Buenas, Puerto Rico | Datos de FEMA">
+    <meta property="og:description" content="Busca una dirección en Aguas Buenas, Puerto Rico y consulta las zonas inundables según datos de FEMA de 2021. Conoce las zonas AE y X y dónde ver el mapa oficial vigente.">
+    <meta property="og:image" content="https://l-velazquez.com/inundacionespr/flood_risk_map_cristal_puerto_rico.png">
+    <meta property="og:image:alt" content="Mapa de zonas inundables de Puerto Rico">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Mapa de zonas inundables en Aguas Buenas, Puerto Rico | Datos de FEMA">
+    <meta name="twitter:description" content="Busca una dirección en Aguas Buenas, Puerto Rico y consulta las zonas inundables según datos de FEMA de 2021. Conoce las zonas AE y X y dónde ver el mapa oficial vigente.">
+    <meta name="twitter:image" content="https://l-velazquez.com/inundacionespr/flood_risk_map_cristal_puerto_rico.png">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Map","name":"Mapa de zonas inundables en Aguas Buenas, Puerto Rico | Datos de FEMA","description":"Busca una dirección en Aguas Buenas, Puerto Rico y consulta las zonas inundables según datos de FEMA de 2021. Conoce las zonas AE y X y dónde ver el mapa oficial vigente.","url":"https://l-velazquez.com/inundacionespr/aguas-buenas/","inLanguage":"es","image":"https://l-velazquez.com/inundacionespr/flood_risk_map_cristal_puerto_rico.png","spatialCoverage":{"@type":"Place","name":"Aguas Buenas, Puerto Rico"}}</script>
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="../favicon.ico?v=2" />
+    <link rel="apple-touch-icon" sizes="180x180" href="../apple-icon-180x180.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../favicon-16x16.png">
+    <link rel="icon" type="image/svg+xml" sizes="any" href="../logo.svg">
+    <link rel="manifest" href="../manifest.json">
+
+    <!-- Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-GLQ3KMPLMB"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-GLQ3KMPLMB');
+    </script>
+
+    <!-- MapLibre GL JS CSS -->
+    <link href='https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css' rel='stylesheet' />
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+
+    <noscript><style>#loader, .ui-panel, #btn-about, #about-close {display:none}.places button {display:none} .about-dialog {top:var(--header);max-height:calc(100% - var(--header))}</style></noscript>
+    <!-- LOADING SCREEN -->
+    <div id="loader">
+        <div class="loader-spinner"></div>
+        <div class="loader-text">Cargando datos…</div>
+    </div>
+
+    <header class="title-row">
+        <img class="brand" src="../logo.svg" width="42" height="42" alt="">
+        <h1>Zonas inundables en Aguas Buenas</h1>
+        <div class="header-actions">
+            <button id="btn-about" class="link-btn">Guía</button>
+            <a id="btn-lang" class="lang-btn" href="../en/aguas-buenas/" aria-label="English">EN</a>
+        </div>
+    </header>
+
+    <!-- UI Panel -->
+    <div class="ui-panel is-collapsed">
+
+        <!-- HEADER (Always Visible) -->
+        <div class="ui-header">
+            <p class="subtitle">Busca una dirección para ver su zona de inundación de FEMA.</p>
+
+            <!-- Search -->
+            <div class="search-container">
+                <div class="search-box">
+                    <input type="text" id="search-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results" autocomplete="off" aria-label="Busca un pueblo o calle…" placeholder="Busca un pueblo o calle…" />
+                    <button id="search-button" aria-label="Buscar">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                    </button>
+                </div>
+                <div id="search-status" aria-live="polite"></div>
+                <ul id="search-results" class="search-results" role="listbox" aria-label="Resultados" hidden></ul>
+            </div>
+
+            <!-- Search result: zone at the searched address -->
+            <div id="result-card" class="result-card" hidden aria-live="polite"></div>
+        </div>
+
+        <!-- DETAILS (Collapsible) -->
+        <div class="ui-details" id="map-details">
+            <!-- Basemap toggle -->
+            <div class="toggle-group">
+                <button id="btn-simple" class="toggle-btn active">Mapa</button>
+                <button id="btn-satellite" class="toggle-btn">Satélite</button>
+            </div>
+
+            <!-- Color-by toggle -->
+            <div>
+                <div class="legend-title">Colorear por</div>
+                <div class="toggle-group">
+                    <button id="btn-color-risk" class="toggle-btn active">Nivel de riesgo</button>
+                    <button id="btn-color-bfe"  class="toggle-btn">Elevación (BFE)</button>
+                </div>
+            </div>
+
+            <!-- Legend: Risk (shown by default) -->
+            <div id="legend-risk">
+                <div class="legend-item">
+                    <span class="color-dot" style="background:#67000D;"></span>
+                    <span>Extremo — costero (VE) o cauce mayor</span>
+                </div>
+                <div class="legend-item">
+                    <span class="color-dot" style="background:#E31A1C;"></span>
+                    <span>Alto — 1% anual (AE)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="color-dot" style="background:#FD8D3C;"></span>
+                    <span>Elevado — 1% anual (A, AO, AH)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="color-dot" style="background:#FFE38A;"></span>
+                    <span>Moderado — 0.2% anual (X sombreada)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="color-dot" style="background:#9e9e9e; opacity:0.6;"></span>
+                    <span>No determinado (D)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="color-dot color-dot-outline" style="border-color:#003580;"></span>
+                    <span>Cauce mayor (borde azul)</span>
+                </div>
+            </div>
+
+            <!-- Legend: Base Flood Elevation (hidden by default) -->
+            <div id="legend-bfe" hidden>
+                <div class="legend-title">Elevación de inundación base (pies)</div>
+                <div class="legend-gradient-bar legend-gradient-bfe"></div>
+                <div class="legend-gradient-labels">
+                    <span>0.9 ft</span>
+                    <span>14.3 ft</span>
+                </div>
+                <p class="legend-note">Altura que alcanzaría el agua en una inundación de 1% anual, en pies sobre el nivel medio del mar. No indica peligro por sí sola: compárala con la elevación del terreno o del piso de tu propiedad.</p>
+                <div class="legend-item">
+                    <span class="color-dot" style="background:#b0b0b0;"></span>
+                    <span>Zona de alto riesgo sin BFE en estos datos</span>
+                </div>
+            </div>
+
+            <p class="disclaimer">Las áreas sin color tienen riesgo mínimo según FEMA, no cero. Lluvias intensas y escorrentía pueden inundar cualquier lugar.</p>
+        </div>
+
+        <!-- COLLAPSE BUTTON (Mobile Only) -->
+        <button id="ui-collapse-btn" aria-controls="map-details" aria-expanded="false" class="ui-toggle-btn" aria-label="Mostrar u ocultar detalles">
+            <span>Capas y leyenda</span>
+            <svg class="toggle-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="18 15 12 9 6 15"></polyline>
+            </svg>
+        </button>
+
+    </div>
+
+    <!-- About / Methodology -->
+    <dialog open id="about-dialog" class="about-dialog">
+        <button class="dialog-close" id="about-close" aria-label="Cerrar">&times;</button>
+        <a href="../">Mapa de Puerto Rico</a>
+        <h2>Zonas inundables en Aguas Buenas</h2>
+        <p>Elige un barrio para acercar el mapa. El punto de referencia del Censo solo sirve para orientarte. Toca tu propiedad para consultar su zona.</p>
+        <div class="places"><button type="button" data-center="-66.105428,18.256469">Aguas Buenas barrio-pueblo</button>
+<button type="button" data-center="-66.083804,18.263564">Bairoa</button>
+<button type="button" data-center="-66.163639,18.235481">Bayamoncito</button>
+<button type="button" data-center="-66.09596,18.237806">Cagüitas</button>
+<button type="button" data-center="-66.082095,18.281211">Jagüeyes</button>
+<button type="button" data-center="-66.164306,18.26281">Juan Asencio</button>
+<button type="button" data-center="-66.130662,18.248401">Mula</button>
+<button type="button" data-center="-66.14443,18.253202">Mulita</button>
+<button type="button" data-center="-66.119861,18.272982">Sonadora</button>
+<button type="button" data-center="-66.123031,18.226181">Sumidero</button></div>
+        <p><a href="https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.2024.html">Oficina del Censo · Gazetteer 2024</a></p><p>Este mapa usa datos de FEMA de 2021. Para ver el mapa oficial vigente, consulta el <a href="https://msc.fema.gov/portal/home">FEMA Map Service Center</a>.</p><details><summary>¿Cómo saber si mi casa está en una zona inundable?</summary><p>Busca la calle y el municipio. Acerca la vista de satélite y toca el edificio. Verifica que el marcador de la búsqueda coincida con la propiedad.</p></details>
+<details><summary>¿Qué significa la zona AE?</summary><p>FEMA identifica una probabilidad anual de inundación del 1% y ha determinado la elevación de inundación base. Esa elevación indica el nivel del agua, no la profundidad dentro de la casa.</p></details>
+<details><summary>¿Qué significa la zona X?</summary><p>La zona X sombreada suele indicar riesgo moderado. La zona X sin sombrear indica riesgo mínimo según el mapa. En ambas puede haber inundaciones.</p></details><h2>Acerca de este mapa</h2>
+            <p>Este mapa muestra las zonas de riesgo de inundación de FEMA en Puerto Rico para ayudarte a entender el riesgo de un lugar. <strong>No es un documento oficial</strong> y no debe usarse para seguros, permisos o determinaciones legales. Para eso, consulta el <a href="https://msc.fema.gov/portal/home" target="_blank" rel="noopener">Map Service Center de FEMA</a> o la <a href="https://jp.pr.gov/" target="_blank" rel="noopener">Junta de Planificación</a>.</p>
+
+            <h3>Datos</h3>
+            <p>Federal Emergency Management Agency (FEMA), <em>National Flood Hazard Layer (NFHL)</em> para Puerto Rico, publicado el 16 de diciembre de 2021 (DFIRM 72000C). Los mapas oficiales vigentes pueden ser más recientes.</p>
+
+            <h3>Qué significan los colores</h3>
+            <ul>
+                <li><strong>Zonas A y V</strong> (rojo/naranja): 1% de probabilidad de inundación cada año, alrededor de 26% en 30 años. Son las "Áreas Especiales de Riesgo de Inundación".</li>
+                <li><strong>Zona X sombreada</strong> (amarillo): 0.2% de probabilidad anual.</li>
+                <li><strong>Zona X sin sombrear</strong> (sin color): riesgo mínimo, pero no cero.</li>
+                <li><strong>Borde azul</strong>: cauce mayor (floodway), el canal del río que debe mantenerse libre.</li>
+            </ul>
+
+            <h3>Índice de riesgo</h3>
+            <p>El "índice de riesgo" del 0 al 10 es un cálculo propio de este sitio, <strong>no una clasificación de FEMA</strong>. Parte de un valor base por tipo de zona (VE 9.5, AE 7.5, AO 7.0, AH 6.5, A 6.0, A99 4.5, X 0.2% 3.0, X mínimo 1.0) y suma puntos si es cauce mayor (+2), según la profundidad esperada (hasta +2) y según la elevación de inundación base (hasta +0.5). Sirve para ordenar zonas, no para medir daños.</p>
+
+            <h3>Elevación de inundación base (BFE)</h3>
+            <p>Es la altura que alcanzaría el agua durante una inundación de 1% anual, medida en pies sobre el nivel medio del mar. Una BFE alta o baja no es más o menos peligrosa por sí sola: lo importante es cuánto más baja que la BFE está la tierra o el piso de tu propiedad. Solo 1,325 zonas tienen BFE en estos datos.</p>
+
+            <h3>Limitaciones</h3>
+            <ul>
+                <li>No incluye inundaciones repentinas por lluvia intensa, escorrentía urbana ni drenajes tapados.</li>
+                <li>No modela marejada ciclónica más allá de las zonas VE, ni el aumento del nivel del mar.</li>
+                <li>No conoce la elevación de tu casa ni de tu calle.</li>
+                <li>Los límites de las zonas se simplificaron para el mapa; cerca de un borde, verifica con el mapa oficial.</li>
+            </ul>
+
+            <p class="about-footer">Búsqueda de direcciones: Photon (komoot) y OpenStreetMap Nominatim; límites municipales de OpenStreetMap. Mapa base: OpenFreeMap, © OpenMapTiles, © colaboradores de OpenStreetMap; satélite: Esri.</p>
+    </dialog>
+
+    <!-- Map -->
+    <div id="map"></div>
+
+    <!-- Libraries -->
+    <script src='https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js'></script>
+    <script src='https://unpkg.com/pmtiles@2.11.0/dist/index.js'></script>
+
+    <!-- App JavaScript -->
+    <script src="../i18n.js"></script>
+    <script src="../municipios.js"></script>
+    <script src="../app.js"></script>
+</body>
+</html>

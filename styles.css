@@ -487,3 +487,36 @@ h1 { font-size: 21px; margin: 0; letter-spacing: -0.035em; }
     .loader-spinner { animation: none; }
     #loader, .search-box { transition: none; }
 }
+
+.lang-btn { color: inherit; text-decoration: none; }
+.about-dialog { overflow-y: auto; }
+.about-dialog h2 { padding-right: 22px; margin-top: 18px; }
+.about-dialog summary {
+    color: var(--accent);
+    cursor: pointer;
+    padding: 12px 0;
+    font-size: 14px;
+    font-weight: 600;
+    border-top: 1px solid var(--line);
+}
+.places {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 4px;
+    margin-bottom: 12px;
+}
+.places a, .places button {
+    font: 500 14px var(--font-stack);
+    text-align: left;
+    padding: 10px 6px;
+    color: var(--accent);
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+}
+.places :is(a, button):hover { background: #deeff1; }
+@media (max-width: 420px) {
+    html[data-town]:not([data-town=""]) h1 { font-size: 14px; line-height: 1.1; }
+    .header-actions { gap: 4px; }
+}

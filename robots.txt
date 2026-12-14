@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /inundacionespr/
+
+Sitemap: https://l-velazquez.com/inundacionespr/sitemap.xml

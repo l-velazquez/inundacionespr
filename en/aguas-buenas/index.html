@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en" data-town="Aguas Buenas">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aguas Buenas, Puerto Rico Flood Zone Map | FEMA Data</title>
+    <meta name="description" content="Search an address in Aguas Buenas, Puerto Rico to explore FEMA’s 2021 flood zones. Learn what AE and X mean and where to check the current official map.">
+    <link rel="canonical" href="https://l-velazquez.com/inundacionespr/en/aguas-buenas/">
+    <link rel="alternate" hreflang="es" href="https://l-velazquez.com/inundacionespr/aguas-buenas/">
+    <link rel="alternate" hreflang="en" href="https://l-velazquez.com/inundacionespr/en/aguas-buenas/">
+    <link rel="alternate" hreflang="x-default" href="https://l-velazquez.com/inundacionespr/aguas-buenas/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:url" content="https://l-velazquez.com/inundacionespr/en/aguas-buenas/">
+    <meta property="og:title" content="Aguas Buenas, Puerto Rico Flood Zone Map | FEMA Data">
+    <meta property="og:description" content="Search an address in Aguas Buenas, Puerto Rico to explore FEMA’s 2021 flood zones. Learn what AE and X mean and where to check the current official map.">
+    <meta property="og:image" content="https://l-velazquez.com/inundacionespr/flood_risk_map_cristal_puerto_rico.png">
+    <meta property="og:image:alt" content="Puerto Rico flood zone map">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Aguas Buenas, Puerto Rico Flood Zone Map | FEMA Data">
+    <meta name="twitter:description" content="Search an address in Aguas Buenas, Puerto Rico to explore FEMA’s 2021 flood zones. Learn what AE and X mean and where to check the current official map.">
+    <meta name="twitter:image" content="https://l-velazquez.com/inundacionespr/flood_risk_map_cristal_puerto_rico.png">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Map","name":"Aguas Buenas, Puerto Rico Flood Zone Map | FEMA Data","description":"Search an address in Aguas Buenas, Puerto Rico to explore FEMA’s 2021 flood zones. Learn what AE and X mean and where to check the current official map.","url":"https://l-velazquez.com/inundacionespr/en/aguas-buenas/","inLanguage":"en","image":"https://l-velazquez.com/inundacionespr/flood_risk_map_cristal_puerto_rico.png","spatialCoverage":{"@type":"Place","name":"Aguas Buenas, Puerto Rico"}}</script>
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="../../favicon.ico?v=2" />
+    <link rel="apple-touch-icon" sizes="180x180" href="../../apple-icon-180x180.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../favicon-16x16.png">
+    <link rel="icon" type="image/svg+xml" sizes="any" href="../../logo.svg">
+    <link rel="manifest" href="../../manifest.json">
+
+    <!-- Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-GLQ3KMPLMB"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-GLQ3KMPLMB');
+    </script>
+
+    <!-- MapLibre GL JS CSS -->
+    <link href='https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css' rel='stylesheet' />
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="../../styles.css">
+</head>
+<body>
+
+    <noscript><style>#loader, .ui-panel, #btn-about, #about-close {display:none}.places button {display:none} .about-dialog {top:var(--header);max-height:calc(100% - var(--header))}</style></noscript>
+    <!-- LOADING SCREEN -->
+    <div id="loader">
+        <div class="loader-spinner"></div>
+        <div class="loader-text">Loading data…</div>
+    </div>
+
+    <header class="title-row">
+        <img class="brand" src="../../logo.svg" width="42" height="42" alt="">
+        <h1>Aguas Buenas flood zones</h1>
+        <div class="header-actions">
+            <button id="btn-about" class="link-btn">Guide</button>
+            <a id="btn-lang" class="lang-btn" href="../../aguas-buenas/" aria-label="Español">ES</a>
+        </div>
+    </header>
+
+    <!-- UI Panel -->
+    <div class="ui-panel is-collapsed">
+
+        <!-- HEADER (Always Visible) -->
+        <div class="ui-header">
+            <p class="subtitle">Search an address to see its FEMA flood zone.</p>
+
+            <!-- Search -->
+            <div class="search-container">
+                <div class="search-box">
+                    <input type="text" id="search-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results" autocomplete="off" aria-label="Search a town or street…" placeholder="Search a town or street…" />
+                    <button id="search-button" aria-label="Search">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                    </button>
+                </div>
+                <div id="search-status" aria-live="polite"></div>
+                <ul id="search-results" class="search-results" role="listbox" aria-label="Results" hidden></ul>
+            </div>
+
+            <!-- Search result: zone at the searched address -->
+            <div id="result-card" class="result-card" hidden aria-live="polite"></div>
+        </div>
+
+        <!-- DETAILS (Collapsible) -->
+        <div class="ui-details" id="map-details">
+            <!-- Basemap toggle -->
+            <div class="toggle-group">
+                <button id="btn-simple" class="toggle-btn active">Map</button>
+                <button id="btn-satellite" class="toggle-btn">Satellite</button>
+            </div>
+
+            <!-- Color-by toggle -->
+            <div>
+                <div class="legend-title">Color by</div>
+                <div class="toggle-group">
+                    <button id="btn-color-risk" class="toggle-btn active">Risk level</button>
+                    <button id="btn-color-bfe"  class="toggle-btn">Elevation (BFE)</button>
+                </div>
+            </div>
+
+            <!-- Legend: Risk (shown by default) -->
+            <div id="legend-risk">
+                <div class="legend-item">
+                    <span class="color-dot" style="background:#67000D;"></span>
+                    <span>Extreme — coastal (VE) or floodway</span>
+                </div>
+                <div class="legend-item">
+                    <span class="color-dot" style="background:#E31A1C;"></span>
+                    <span>High — 1% annual (AE)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="color-dot" style="background:#FD8D3C;"></span>
+                    <span>Elevated — 1% annual (A, AO, AH)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="color-dot" style="background:#FFE38A;"></span>
+                    <span>Moderate — 0.2% annual (shaded X)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="color-dot" style="background:#9e9e9e; opacity:0.6;"></span>
+                    <span>Undetermined (D)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="color-dot color-dot-outline" style="border-color:#003580;"></span>
+                    <span>Floodway (blue outline)</span>
+                </div>
+            </div>
+
+            <!-- Legend: Base Flood Elevation (hidden by default) -->
+            <div id="legend-bfe" hidden>
+                <div class="legend-title">Base Flood Elevation (ft)</div>
+                <div class="legend-gradient-bar legend-gradient-bfe"></div>
+                <div class="legend-gradient-labels">
+                    <span>0.9 ft</span>
+                    <span>14.3 ft</span>
+                </div>
+                <p class="legend-note">Height floodwater would reach in a 1%-annual-chance flood, in feet above mean sea level. It does not indicate danger by itself: compare it to the ground or floor elevation of your property.</p>
+                <div class="legend-item">
+                    <span class="color-dot" style="background:#b0b0b0;"></span>
+                    <span>High-risk zone with no BFE in this data</span>
+                </div>
+            </div>
+
+            <p class="disclaimer">Uncolored areas have minimal risk according to FEMA, not zero. Heavy rain and runoff can flood anywhere.</p>
+        </div>
+
+        <!-- COLLAPSE BUTTON (Mobile Only) -->
+        <button id="ui-collapse-btn" aria-controls="map-details" aria-expanded="false" class="ui-toggle-btn" aria-label="Show or hide details">
+            <span>Layers and legend</span>
+            <svg class="toggle-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="18 15 12 9 6 15"></polyline>
+            </svg>
+        </button>
+
+    </div>
+
+    <!-- About / Methodology -->
+    <dialog open id="about-dialog" class="about-dialog">
+        <button class="dialog-close" id="about-close" aria-label="Close">&times;</button>
+        <a href="../">Puerto Rico map</a>
+        <h2>Aguas Buenas flood zones</h2>
+        <p>Choose a barrio to zoom in. The Census reference point is for navigation only. Tap your property to check its zone.</p>
+        <div class="places"><button type="button" data-center="-66.105428,18.256469">Aguas Buenas barrio-pueblo</button>
+<button type="button" data-center="-66.083804,18.263564">Bairoa</button>
+<button type="button" data-center="-66.163639,18.235481">Bayamoncito</button>
+<button type="button" data-center="-66.09596,18.237806">Cagüitas</button>
+<button type="button" data-center="-66.082095,18.281211">Jagüeyes</button>
+<button type="button" data-center="-66.164306,18.26281">Juan Asencio</button>
+<button type="button" data-center="-66.130662,18.248401">Mula</button>
+<button type="button" data-center="-66.14443,18.253202">Mulita</button>
+<button type="button" data-center="-66.119861,18.272982">Sonadora</button>
+<button type="button" data-center="-66.123031,18.226181">Sumidero</button></div>
+        <p><a href="https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.2024.html">U.S. Census Bureau · Gazetteer 2024</a></p><p>This map uses 2021 FEMA data. For the current official map, visit the <a href="https://msc.fema.gov/portal/home">FEMA Map Service Center</a>.</p><details><summary>How do I check my home’s flood zone?</summary><p>Search for your street and municipality. Zoom in and tap the building on the satellite view. Check that the search marker actually matches the property.</p></details>
+<details><summary>What does Zone AE mean?</summary><p>FEMA maps a 1% annual chance of flooding here and has determined a base flood elevation. The elevation is a water surface level, not the depth inside a building.</p></details>
+<details><summary>What does Zone X mean?</summary><p>Shaded X generally indicates moderate risk. Unshaded X indicates minimal mapped risk. Flooding is still possible in either area.</p></details><h2>About this map</h2>
+            <p>This map shows FEMA flood hazard zones in Puerto Rico to help you understand the risk at a location. <strong>It is not an official document</strong> and must not be used for insurance, permits, or legal determinations. For those, use the <a href="https://msc.fema.gov/portal/home" target="_blank" rel="noopener">FEMA Map Service Center</a> or the <a href="https://jp.pr.gov/" target="_blank" rel="noopener">Puerto Rico Planning Board</a>.</p>
+
+            <h3>Data</h3>
+            <p>Federal Emergency Management Agency (FEMA), <em>National Flood Hazard Layer (NFHL)</em> for Puerto Rico, published December 16, 2021 (DFIRM 72000C). Current official maps may be newer.</p>
+
+            <h3>What the colors mean</h3>
+            <ul>
+                <li><strong>A and V zones</strong> (red/orange): 1% chance of flooding each year, about 26% over 30 years. These are "Special Flood Hazard Areas".</li>
+                <li><strong>Shaded Zone X</strong> (yellow): 0.2% annual chance.</li>
+                <li><strong>Unshaded Zone X</strong> (no color): minimal risk, but not zero.</li>
+                <li><strong>Blue outline</strong>: floodway, the river channel that must be kept clear.</li>
+            </ul>
+
+            <h3>Risk index</h3>
+            <p>The 0–10 "risk index" is this site's own calculation, <strong>not a FEMA rating</strong>. It starts from a base value per zone type (VE 9.5, AE 7.5, AO 7.0, AH 6.5, A 6.0, A99 4.5, X 0.2% 3.0, minimal X 1.0) and adds points for floodways (+2), expected depth (up to +2), and base flood elevation (up to +0.5). It is meant for ranking zones, not measuring damage.</p>
+
+            <h3>Base Flood Elevation (BFE)</h3>
+            <p>The height floodwater would reach during a 1%-annual-chance flood, in feet above mean sea level. A high or low BFE is not more or less dangerous by itself: what matters is how far below the BFE your ground or floor sits. Only 1,325 zones have a BFE in this data.</p>
+
+            <h3>Limitations</h3>
+            <ul>
+                <li>Does not include flash flooding from heavy rain, urban runoff, or blocked drainage.</li>
+                <li>Does not model storm surge beyond VE zones, or sea level rise.</li>
+                <li>Does not know the elevation of your home or street.</li>
+                <li>Zone boundaries were simplified for the map; near an edge, check the official map.</li>
+            </ul>
+
+            <p class="about-footer">Address search: Photon (komoot) and OpenStreetMap Nominatim; municipal boundaries from OpenStreetMap. Basemap: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors; satellite: Esri.</p>
+    </dialog>
+
+    <!-- Map -->
+    <div id="map"></div>
+
+    <!-- Libraries -->
+    <script src='https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js'></script>
+    <script src='https://unpkg.com/pmtiles@2.11.0/dist/index.js'></script>
+
+    <!-- App JavaScript -->
+    <script src="../../i18n.js"></script>
+    <script src="../../municipios.js"></script>
+    <script src="../../app.js"></script>
+</body>
+</html>

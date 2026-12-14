@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="{{lang}}" data-town="{{town}}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {{head}}
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="{{root}}favicon.ico?v=2" />
+    <link rel="apple-touch-icon" sizes="180x180" href="{{root}}apple-icon-180x180.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{root}}favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{root}}favicon-16x16.png">
+    <link rel="icon" type="image/svg+xml" sizes="any" href="{{root}}logo.svg">
+    <link rel="manifest" href="{{root}}manifest.json">
+
+    <!-- Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-GLQ3KMPLMB"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-GLQ3KMPLMB');
+    </script>
+
+    <!-- MapLibre GL JS CSS -->
+    <link href='https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css' rel='stylesheet' />
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="{{root}}styles.css">
+</head>
+<body>
+
+    <noscript><style>#loader, .ui-panel, #btn-about, #about-close {display:none}.places button {display:none} .about-dialog {top:var(--header);max-height:calc(100% - var(--header))}</style></noscript>
+    <!-- LOADING SCREEN -->
+    <div id="loader">
+        <div class="loader-spinner"></div>
+        <div class="loader-text" data-i18n="loading">Cargando datos…</div>
+    </div>
+
+    <header class="title-row">
+        <img class="brand" src="{{root}}logo.svg" width="42" height="42" alt="">
+        <h1>{{heading}}</h1>
+        <div class="header-actions">
+            <button id="btn-about" class="link-btn">{{guide}}</button>
+            <a id="btn-lang" class="lang-btn" href="{{alternate}}" aria-label="{{language}}">{{switch}}</a>
+        </div>
+    </header>
+
+    <!-- UI Panel -->
+    <div class="ui-panel is-collapsed">
+
+        <!-- HEADER (Always Visible) -->
+        <div class="ui-header">
+            <p class="subtitle" data-i18n="subtitle">Busca una dirección para ver su zona de inundación de FEMA.</p>
+
+            <!-- Search -->
+            <div class="search-container">
+                <div class="search-box">
+                    <input type="text" id="search-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results" autocomplete="off" data-i18n-aria="searchPlaceholder" aria-label="Busca un pueblo o calle…" data-i18n-placeholder="searchPlaceholder" placeholder="Busca un pueblo o calle…" />
+                    <button id="search-button" data-i18n-aria="searchButton" aria-label="Buscar">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                    </button>
+                </div>
+                <div id="search-status" aria-live="polite"></div>
+                <ul id="search-results" class="search-results" role="listbox" data-i18n-aria="searchResults" aria-label="Resultados" hidden></ul>
+            </div>
+
+            <!-- Search result: zone at the searched address -->
+            <div id="result-card" class="result-card" hidden aria-live="polite"></div>
+        </div>
+
+        <!-- DETAILS (Collapsible) -->
+        <div class="ui-details" id="map-details">
+            <!-- Basemap toggle -->
+            <div class="toggle-group">
+                <button id="btn-simple" class="toggle-btn active" data-i18n="basemapMap">Mapa</button>
+                <button id="btn-satellite" class="toggle-btn" data-i18n="basemapSatellite">Satélite</button>
+            </div>
+
+            <!-- Color-by toggle -->
+            <div>
+                <div class="legend-title" data-i18n="colorBy">Colorear por</div>
+                <div class="toggle-group">
+                    <button id="btn-color-risk" class="toggle-btn active" data-i18n="colorRisk">Nivel de riesgo</button>
+                    <button id="btn-color-bfe"  class="toggle-btn" data-i18n="colorBfe">Elevación (BFE)</button>
+                </div>
+            </div>
+
+            <!-- Legend: Risk (shown by default) -->
+            <div id="legend-risk">
+                <div class="legend-item">
+                    <span class="color-dot" style="background:#67000D;"></span>
+                    <span data-i18n="tier5">Extremo — costero (VE) o cauce mayor</span>
+                </div>
+                <div class="legend-item">
+                    <span class="color-dot" style="background:#E31A1C;"></span>
+                    <span data-i18n="tier4">Alto — 1% anual (AE)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="color-dot" style="background:#FD8D3C;"></span>
+                    <span data-i18n="tier3">Elevado — 1% anual (A, AO, AH)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="color-dot" style="background:#FFE38A;"></span>
+                    <span data-i18n="tier2">Moderado — 0.2% anual (X sombreada)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="color-dot" style="background:#9e9e9e; opacity:0.6;"></span>
+                    <span data-i18n="zoneDLegend">No determinado (D)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="color-dot color-dot-outline" style="border-color:#003580;"></span>
+                    <span data-i18n="floodwayLegend">Cauce mayor (borde azul)</span>
+                </div>
+            </div>
+
+            <!-- Legend: Base Flood Elevation (hidden by default) -->
+            <div id="legend-bfe" hidden>
+                <div class="legend-title" data-i18n="bfeTitle">Elevación de inundación base (pies)</div>
+                <div class="legend-gradient-bar legend-gradient-bfe"></div>
+                <div class="legend-gradient-labels">
+                    <span>0.9 ft</span>
+                    <span>14.3 ft</span>
+                </div>
+                <p class="legend-note" data-i18n="bfeExplain">Altura que alcanzaría el agua en una inundación de 1% anual, en pies sobre el nivel medio del mar. No indica peligro por sí sola: compárala con la elevación del terreno o del piso de tu propiedad.</p>
+                <div class="legend-item">
+                    <span class="color-dot" style="background:#b0b0b0;"></span>
+                    <span data-i18n="bfeNoData">Zona de alto riesgo sin BFE en estos datos</span>
+                </div>
+            </div>
+
+            <p class="disclaimer" data-i18n="disclaimer">Las áreas sin color tienen riesgo mínimo según FEMA, no cero. Lluvias intensas y escorrentía pueden inundar cualquier lugar.</p>
+        </div>
+
+        <!-- COLLAPSE BUTTON (Mobile Only) -->
+        <button id="ui-collapse-btn" aria-controls="map-details" aria-expanded="false" class="ui-toggle-btn" data-i18n-aria="toggleDetails" aria-label="Mostrar u ocultar detalles">
+            <span data-i18n="layers"></span>
+            <svg class="toggle-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="18 15 12 9 6 15"></polyline>
+            </svg>
+        </button>
+
+    </div>
+
+    <!-- About / Methodology -->
+    <dialog open id="about-dialog" class="about-dialog">
+        <button class="dialog-close" id="about-close" data-i18n-aria="close" aria-label="Cerrar">&times;</button>
+        {{content}}
+    </dialog>
+
+    <!-- Map -->
+    <div id="map"></div>
+
+    <!-- Libraries -->
+    <script src='https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js'></script>
+    <script src='https://unpkg.com/pmtiles@2.11.0/dist/index.js'></script>
+
+    <!-- App JavaScript -->
+    <script src="{{root}}i18n.js"></script>
+    <script src="{{root}}municipios.js"></script>
+    <script src="{{root}}app.js"></script>
+</body>
+</html>
