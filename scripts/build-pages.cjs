@@ -6,8 +6,7 @@ const towns = require('../municipios.js');
 const barrios = require('./barrios.json');
 const template = fs.readFileSync(path.join(__dirname, 'map.html.in'), 'utf8');
 const site = 'https://l-velazquez.com/inundacionespr/';
-const image = site + 'flood_risk_map_cristal_puerto_rico.png';
-const slug = name => name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll(' ', '-');
+const { slug, shareImage } = require('./share.cjs');
 const urls = new Set();
 
 function write(file, content) {
@@ -17,6 +16,14 @@ function write(file, content) {
 }
 
 function metadata(lang, url, es, en, title, description, town) {
+    const image = site + shareImage(lang, town);
+    if (!fs.existsSync(path.resolve(__dirname, '..', shareImage(lang, town)))) {
+        throw Error('Missing ' + shareImage(lang, town) + ': run node scripts/build-share-images.cjs');
+    }
+    const area = town ? town + ', Puerto Rico' : 'Puerto Rico';
+    const alt = lang === 'es'
+        ? `Mapa satelital de las zonas inundables de FEMA en ${area}`
+        : `Satellite map of FEMA flood zones in ${area}`;
     const schema = {
         '@context': 'https://schema.org', '@type': 'Map', name: title, description,
         url, inLanguage: lang, image, spatialCoverage: {
@@ -30,16 +37,23 @@ function metadata(lang, url, es, en, title, description, town) {
     <link rel="alternate" hreflang="en" href="${en}">
     <link rel="alternate" hreflang="x-default" href="${es}">
     <meta property="og:type" content="website">
+    <meta property="og:site_name" content="${strings[lang].title}">
     <meta property="og:locale" content="${lang === 'es' ? 'es_PR' : 'en_US'}">
+    <meta property="og:locale:alternate" content="${lang === 'es' ? 'en_US' : 'es_PR'}">
     <meta property="og:url" content="${url}">
     <meta property="og:title" content="${title}">
     <meta property="og:description" content="${description}">
     <meta property="og:image" content="${image}">
-    <meta property="og:image:alt" content="${lang === 'es' ? 'Mapa de zonas inundables de Puerto Rico' : 'Puerto Rico flood zone map'}">
+    <meta property="og:image:secure_url" content="${image}">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="${alt}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="${title}">
     <meta name="twitter:description" content="${description}">
     <meta name="twitter:image" content="${image}">
+    <meta name="twitter:image:alt" content="${alt}">
     <script type="application/ld+json">${JSON.stringify(schema)}</script>`;
 }
 

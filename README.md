@@ -47,6 +47,24 @@ Run `node scripts/build-pages.cjs` with Node 18 or later after editing
 GitHub Pages serves these files directly. The generator's `site` constant sets
 the public URL for canonical links, language alternates and sharing metadata.
 
+### Link-preview images
+
+Each page shares its own 1200×630 image from `share/<lang>/<town>.jpg`
+(`puerto-rico.jpg` for the home pages). They show the town on Esri satellite
+imagery with the FEMA zones, drawn by `scripts/share-card.html`. The page
+build stops if one is missing. To redraw them after changing the card, the
+flood tiles or the municipio list:
+
+```bash
+npm install --no-save playwright && npx playwright install chromium
+node scripts/build-share-images.cjs            # all 79 places, both languages
+node scripts/build-share-images.cjs san-juan   # or just some slugs
+node scripts/build-pages.cjs
+```
+
+Social networks cache previews. After changing an image, re-scrape the page
+in Facebook's Sharing Debugger or LinkedIn's Post Inspector.
+
 Barrio shortcuts use the U.S. Census Bureau's 2024 Gazetteer
 [Puerto Rico county subdivisions](https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_gaz_cousubs_72.txt).
 Join the first five GEOID digits to the

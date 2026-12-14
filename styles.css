@@ -245,11 +245,9 @@ h1 { font-size: 21px; margin: 0; letter-spacing: -0.035em; }
 .legend-gradient-labels {
     display: flex;
     justify-content: space-between;
-    font-size: 10px;
-    color: #888;
+    font-size: 12px;
+    color: var(--muted);
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     margin-bottom: 2px;
 }
 

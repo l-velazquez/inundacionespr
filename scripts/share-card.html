@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<!-- Rendered by scripts/build-share-images.cjs. Not published as a page. -->
+<html>
+<head>
+<meta charset="UTF-8">
+<link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;800&display=block" rel="stylesheet">
+<style>
+    :root { --navy: #073b56; --sea: #58e0da; --panel: 452px; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: var(--navy); }
+    body { font-family: 'Inter', sans-serif; color: #fff; }
+    #map { position: absolute; inset: 0; }
+    .panel {
+        position: absolute; inset: 0 auto 0 0; width: var(--panel);
+        padding: 48px 44px 40px; display: flex; flex-direction: column;
+        background: var(--navy);
+    }
+    .panel::after {
+        content: ''; position: absolute; top: 0; bottom: 0; right: -56px; width: 56px;
+        background: linear-gradient(90deg, #073b56cc, #073b5600);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; font-size: 22px; font-weight: 600; }
+    .brand svg { width: 48px; height: 48px; flex: none; }
+    .eyebrow { margin-top: auto; font-size: 20px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--sea); }
+    h1 { margin: 10px 0 0; font-size: 68px; line-height: 1.02; font-weight: 800; letter-spacing: -.025em; overflow-wrap: anywhere; }
+    .area { margin-top: 10px; font-size: 26px; font-weight: 500; color: #cfe3ec; }
+    .legend { margin-top: 36px; }
+    .bar { height: 12px; border-radius: 6px; background: linear-gradient(90deg, #FFE38A, #FEB24C, #FD8D3C, #FC4E2A, #E31A1C, #BD0026, #67000D); }
+    .ends { display: flex; justify-content: space-between; margin-top: 8px; font-size: 17px; font-weight: 500; color: #cfe3ec; }
+    .foot { margin-top: auto; font-size: 17px; font-weight: 500; color: #9fc0cf; line-height: 1.45; }
+    .foot b { color: #fff; font-weight: 600; }
+    .credit { position: absolute; right: 12px; bottom: 8px; font-size: 13px; color: #fff; text-shadow: 0 1px 3px #000c; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="panel">
+    <div class="brand">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><clipPath id="t"><rect width="64" height="64" rx="16"/></clipPath><g clip-path="url(#t)"><path fill="#0b4d6e" d="M0 0h64v64H0z"/><path fill="#fff" transform="translate(3.2 0) scale(.9)" d="m32 5 4.3 11.7 12.5.5-9.8 7.7 3.3 12-10.3-7-10.3 7 3.3-12-9.8-7.7 12.5-.5Z"/><path fill="#58e0da" d="M0 42C24 24 36 61 64 32V64H0Z"/><path fill="#007989" d="M0 52C22 34 39 69 64 43V64H0Z"/></g></svg>
+        <span id="brand"></span>
+    </div>
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1 id="name"></h1>
+    <div class="area" id="area"></div>
+    <div class="legend">
+        <div class="bar"></div>
+        <div class="ends"><span id="low"></span><span id="high"></span></div>
+    </div>
+    <div class="foot"><span id="source"></span><br><b>l-velazquez.com/inundacionespr</b></div>
+</div>
+<div class="credit">Esri World Imagery · OpenStreetMap</div>
+
+<script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/pmtiles@2.11.0/dist/index.js"></script>
+<script>
+const TEXT = {
+    es: { brand: 'Riesgo de Inundación PR', eyebrow: 'Zonas inundables', low: 'Moderado', high: 'Extremo', source: 'Datos de FEMA (2021)' },
+    en: { brand: 'Flood Risk PR', eyebrow: 'Flood zones', low: 'Moderate', high: 'Extreme', source: 'FEMA data (2021)' }
+};
+// Same scale and filters as app.js (risk mode)
+const STOPS = [[3, '#FFE38A'], [4.5, '#FEB24C'], [6, '#FD8D3C'], [7, '#FC4E2A'], [7.5, '#E31A1C'], [9, '#BD0026'], [10, '#67000D']];
+const MINIMAL = ['==', ['coalesce', ['get', 'ZONE_SUBTY'], ''], 'AREA OF MINIMAL FLOOD HAZARD'];
+
+const protocol = new pmtiles.Protocol();
+maplibregl.addProtocol('pmtiles', protocol.tile);
+const map = new maplibregl.Map({
+    container: 'map', interactive: false, attributionControl: false, fadeDuration: 0,
+    preserveDrawingBuffer: true, center: [-66.45, 18.22], zoom: 8,
+    style: {
+        version: 8,
+        sources: {
+            sat: { type: 'raster', tileSize: 256, maxzoom: 19,
+                tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'] },
+            base: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
+            flood: { type: 'vector', url: 'pmtiles://' + new URL('../data/flood_zones.pmtiles', location.href).href }
+        },
+        layers: [
+            { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-brightness-max': 0.82, 'raster-saturation': -0.25 } },
+            // Solid sea: hides Esri's grey no-imagery squares offshore
+            { id: 'water', type: 'fill', source: 'base', 'source-layer': 'water',
+                filter: ['!', ['in', ['get', 'class'], ['literal', ['river', 'lake', 'swimming_pool']]]],
+                paint: { 'fill-color': '#06324a' } },
+            { id: 'fill', type: 'fill', source: 'flood', 'source-layer': 'flood', paint: {
+                // Zone D (undetermined, e.g. offshore cays) is left out: its boxes read as noise at this size
+                'fill-color': ['interpolate', ['linear'], ['get', 'RISK_SCORE'], ...STOPS.flat()],
+                'fill-opacity': ['case', MINIMAL, 0, ['==', ['get', 'FLD_ZONE'], 'D'], 0,
+                    ['all', ['==', ['get', 'FLD_ZONE'], 'X'], ['!', MINIMAL]], 0.5, 0.72]
+            } },
+            { id: 'border-halo', type: 'line', source: 'base', 'source-layer': 'boundary',
+                filter: ['all', ['==', ['get', 'admin_level'], 6], ['!=', ['get', 'maritime'], 1]],
+                paint: { 'line-color': '#000', 'line-opacity': 0.35, 'line-width': 4 } },
+            { id: 'border', type: 'line', source: 'base', 'source-layer': 'boundary',
+                filter: ['all', ['==', ['get', 'admin_level'], 6], ['!=', ['get', 'maritime'], 1]],
+                paint: { 'line-color': '#fff', 'line-opacity': 0.9, 'line-width': 1.6, 'line-dasharray': [3, 2] } }
+        ]
+    }
+});
+const loaded = new Promise(resolve => map.once('load', resolve));
+
+function fit(text) {
+    const name = document.getElementById('name');
+    name.textContent = text;
+    for (let size = 68; size > 40 && name.scrollHeight > size * 2.1; size -= 2) name.style.fontSize = size + 'px';
+    for (let size = parseInt(getComputedStyle(name).fontSize); size > 40 && name.scrollWidth > name.clientWidth; size -= 2) name.style.fontSize = size + 'px';
+}
+
+// Moves the camera and waits until every tile in view has drawn.
+window.frame = async bbox => {
+    await loaded;
+    map.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], {
+        padding: { left: 452 + 48, right: 48, top: 48, bottom: 48 }, duration: 0, maxZoom: 13
+    });
+    await new Promise(resolve => map.once('idle', resolve));
+    await document.fonts.ready;
+};
+
+window.label = (lang, town) => {
+    const t = TEXT[lang];
+    for (const key of ['brand', 'eyebrow', 'low', 'high', 'source']) document.getElementById(key).textContent = t[key];
+    document.getElementById('name').style.fontSize = '';
+    fit(town || 'Puerto Rico');
+    document.getElementById('area').textContent = town ? 'Puerto Rico' : (lang === 'es' ? '78 municipios' : '78 municipalities');
+};
+</script>
+</body>
+</html>

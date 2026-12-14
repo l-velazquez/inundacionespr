@@ -11,6 +11,15 @@
         ],
         "createdAt": "2026-12-13T23:41:20.764Z",
         "reason": "Claude: flagged rule at styles.css L436 is .loader-spinner, a circular loading ring whose colored top border is the spinner itself, not an accent card"
+      },
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "scripts/share-card.html"
+        ],
+        "createdAt": "2026-12-14T02:33:20.664Z",
+        "reason": "Claude: share card matches the site's existing brand font (styles.css --font-stack is Inter)"
       }
     ]
   }
