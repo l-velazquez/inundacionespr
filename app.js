@@ -708,7 +708,7 @@ function selectItem(item) {
         map.once('idle', () => {
             const features = map.queryRenderedFeatures(
                 map.project([lon, lat]), { layers: ['flood-fill'] });
-            lastResult = { name, query: input.value, props: mostSevere(features) };
+            lastResult = { name, query: input.value, props: mostSevere(features), nearOcean: nearOcean(lon, lat) };
             renderResultCard();
             if (mobileLayout.matches) {
                 map.easeTo({ center: [lon, lat], offset: panelOffset(), duration: 0 });
@@ -730,6 +730,123 @@ function fitPadding() {
         : { top: pad, right: pad, bottom: pad, left: panel.right + pad };
 }
 
+// Illustration only. Test the loaded ocean polygons at the address search zoom.
+function nearOcean(lon, lat) {
+    const ocean = map.querySourceFeatures('basemap', {
+        sourceLayer: 'water', filter: ['==', ['get', 'class'], 'ocean']
+    });
+    const radius = 500;
+    const metresPerDegree = 111320;
+    const longitudeScale = metresPerDegree * Math.cos(lat * Math.PI / 180);
+    function nearbyRing(ring) {
+        for (let i = 1; i < ring.length; i++) {
+            const [a, b] = ring[i - 1];
+            const [c, d] = ring[i];
+            const x = (a - lon) * longitudeScale;
+            const y = (b - lat) * metresPerDegree;
+            const dx = (c - a) * longitudeScale;
+            const dy = (d - b) * metresPerDegree;
+            // Closest point on the segment, including long straight shorelines.
+            const u = Math.max(0, Math.min(1, -(x * dx + y * dy) / (dx * dx + dy * dy || 1)));
+            if (Math.hypot(x + u * dx, y + u * dy) <= radius) return true;
+        }
+        return false;
+    }
+    return ocean.some(({ geometry }) => {
+        if (geometry.type === 'Polygon') return geometry.coordinates.some(nearbyRing);
+        return geometry.type === 'MultiPolygon' &&
+            geometry.coordinates.some(polygon => polygon.some(nearbyRing));
+    });
+}
+
+// Illustrative profiles only. Horizontal positions represent categories, not distances.
+function floodProfile(props, nearbyCoast = false) {
+    if (!props) return '';
+    const key = zoneKey(props);
+    const waveZone = ['V', 'VE'].includes(key);
+    const coast = waveZone || (nearbyCoast && !props.IS_FLOODWAY);
+    if (!waveZone && !['X', 'X_SHADED', 'A', 'AE'].includes(key)) return '';
+    const en = currentLang === 'en';
+    const shaded = en ? 'Shaded X' : 'X sombreada';
+    const flow = en ? 'Floodway' : 'Cauce mayor';
+    const bands = coast
+        ? [[320, 'V / VE', '#bd0026'], [135, 'A / AE', '#fd8d3c'], [55, 'X', '#ffe38a'], [90, 'X', '#edf2f4']]
+        : [[90,'X','#edf2f4'], [45,'X','#ffe38a'], [110,'A / AE','#fd8d3c'], [110,flow,'#003580'],
+           [110,'A / AE','#fd8d3c'], [45,'X','#ffe38a'], [90,'X','#edf2f4']];
+    const selected = coast
+        ? (waveZone ? 0 : key === 'X' ? 3 : key === 'X_SHADED' ? 2 : 1)
+        : (props.IS_FLOODWAY ? 3 : key === 'X' ? 6 : key === 'X_SHADED' ? 5 : 2);
+    const label = !coast && selected === 3 ? flow : key === 'X_SHADED' ? shaded : t('zone') + ' ' + key;
+    const x = coast ? [204,387,482,520][selected] : [0,0,230,300,0,487,520][selected];
+    const anchor = Math.min(x, 522);
+    const terrain = coast ? 'M0 224H150L210 181H320L455 130L510 104H600'
+        : 'M0 104H90L135 130L160 181H260L277 224H323L340 181H440L465 130L510 104H600';
+    const house = (a,b,color) => `<g transform="translate(${a} ${b})">
+        <path fill="${color}" d="M-27 0v-36h54V0Z"/><path fill="#183e53" d="M-30-40h60v5h-60zM-19 0v-26h11V0zM0-26h20v15H0z"/>
+        <path stroke="#fff" d="M10-26v15M0-19h20"/><path fill="#fff" d="M-27-35h54v3h-54z"/>
+        <path fill="#315e66" d="M8-40v-8h12v8z"/></g>`;
+    const coastalHome = `<g transform="translate(250 181)">
+        <rect x="-32" y="-41" width="64" height="41" fill="#ffad92"/>
+        <path fill="#25495a" d="M-26 0v-29h15V0Zm22 0v-26h31V0Z"/>
+        <path stroke="#b3d2d5" stroke-width="2" d="M-3-22h29M-3-17h29M-3-12h29M-3-7h29"/>
+        <rect x="-29" y="-74" width="58" height="33" fill="#ff9877"/>
+        <path fill="#183e53" d="M-22-43v-24h16v24Zm23-6v-18h22v18Z"/>
+        <path stroke="#c9edef" d="M12-67v18M1-61h22M1-55h22"/>
+        <path fill="#fffaf0" d="M-34-79h68v6h-68ZM-36-44h72v6h-72Z"/>
+        <path stroke="#315566" stroke-width="2" fill="none" d="M-34-73h68M-36-38h72M-32-44v-10h28v10m-21 0v-10m7 0v10m7 0v-10"/>
+    </g>`;
+    const palm = (a,b) => `<g transform="translate(${a} ${b})">
+        <path d="M0 0Q-1-33 8-56" fill="none" stroke="#87654a" stroke-width="5"/>
+        <path fill="#187768" d="M8-55Q-12-74-26-51Q-9-59 6-53Q-15-52-14-32Q-6-45 8-52Q23-47 27-31Q32-48 12-54Q27-58 41-49Q31-70 10-57Q16-70 29-73Q9-76 8-55"/></g>`;
+    const levels = [coast ? 204 : 197,130,104];
+    const options = en ? ['Normal','1% annual','0.2% annual'] : ['Normal','1% anual','0.2% anual'];
+    return `<section class="profile" data-coast="${coast}">
+        <h2 id="profile-title">${en ? 'Your flood zone' : 'Tu zona de inundación'}</h2>
+        <p>${en ? 'Compare water levels along a typical ' + (coast ? 'coastline.' : 'river.') : 'Compara los niveles del agua en un ejemplo de ' + (coast ? 'costa.' : 'río.')}</p>
+        <div class="profile-controls" role="group" aria-label="${en ? 'Water level' : 'Nivel del agua'}">
+        ${options.map((s,i)=>`<button data-level="${levels[i]}" aria-pressed="${i===1}">${s}</button>`).join('')}</div>
+        <svg viewBox="0 0 600 254" role="img" aria-label="${en ? 'Illustrative cross-section' : 'Corte ilustrativo'} · ${label}">
+        <defs>
+          <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#d9f1f9"/><stop offset="1" stop-color="#fffdf1"/></linearGradient>
+          <linearGradient id="water" x2="0" y2="1"><stop stop-color="#31bce3"/><stop offset="1" stop-color="#0060a5"/></linearGradient>
+          <pattern id="soil" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 10L10 0" stroke="#c2a977" opacity=".4"/></pattern>
+          <clipPath id="air"><path d="${terrain}V0H0Z"/></clipPath>
+        </defs>
+        <path fill="url(#sky)" d="M0 0H600V254H0Z"/>
+        <circle cx="65" cy="47" r="21" fill="#ffd16a"/>
+        <path fill="#a2d6cd" d="M${coast?'275':'0'} 150Q370 48 405 80T480 75T600 81V200H${coast?275:0}Z"/>
+        <path fill="#61afa1" d="M${coast?'300':'0'} 154Q400 84 438 103T520 93T600 90V211H${coast?300:0}Z"/>
+        <path fill="#ead9b5" d="${terrain}V254H0Z"/><path fill="url(#soil)" d="${terrain}V254H0Z"/>
+        <path d="${terrain}" stroke="#776342" stroke-width="3" fill="none"/>
+        ${coast ? coastalHome+palm(302,181) : house(42,104,'#ffb396')+palm(77,104)+house(190,181,'#ffcc66')+house(390,181,'#ff9985')+palm(424,181)}
+        ${house(555,104,'#fffdf2')}
+        <g clip-path="url(#air)"><g class="profile-water" style="transform:translateY(130px)">
+          <path fill="url(#water)" opacity=".78" d="M0 0H600V126H0Z"/>
+          ${coast ? '<path fill="#169aca" d="M0 1V-9Q30-35 60-9T120-9T180-9T240-9T300-9L337 1Z"/>' : ''}
+          <path stroke="#fff" opacity=".8" stroke-width="2" d="M30 15h34m57 19h24m65-20h40m58 21h30m29-21h22m-118 49h28"/>
+        </g><path stroke="#004b88" stroke-width="2" stroke-dasharray="7 5" d="M0 130H600"/></g>
+        <path d="M${anchor} 44L${x} 51V248" stroke="white" stroke-width="4" fill="none"/>
+        <path d="M${anchor} 44L${x} 51V248" stroke="#123249" stroke-width="2" stroke-dasharray="4 4" fill="none"/>
+        <rect x="${anchor-74}" y="9" width="148" height="36" rx="18" fill="#123249"/>
+        <text x="${anchor}" y="33" text-anchor="middle" fill="white" font-size="18" font-weight="600">${label}</text>
+        <path fill="#123249" d="M${x-8} 244h16l-8 10Z"/>
+        </svg>
+        <div class="profile-bands" aria-hidden="true">${bands.map(([w,s,c],i)=>`<span style="flex:${w};background:${c};color:${['#003580','#bd0026'].includes(c)?'white':'#123249'}">${s}</span>`).join('')}</div>
+        <p class="profile-key">${en ? 'Dashed line · 1% annual chance flood' : 'Línea azul · Inundación del 1% anual'} <span>${shaded}</span></p>
+        <p><b>${en ? 'Your location' : 'Tu ubicación'} · ${label}</b><br>${!coast && selected === 3 ? t('floodwayWarning') : t('zones')[key][1]}</p>
+        <small>${en ? 'The marker identifies your zone only. Terrain and water depths are illustrative.' : 'La marca indica solo tu zona. El terreno y la profundidad del agua son ilustrativos.'}</small>
+    </section>`;
+}
+
+function bindProfile(root) {
+    root.querySelectorAll('[data-level]').forEach(button => {
+        button.onclick = () => {
+            root.querySelectorAll('[data-level]').forEach(item => item.setAttribute('aria-pressed', item === button));
+            root.querySelector('.profile-water').style.transform = `translateY(${button.dataset.level}px)`;
+        };
+    });
+}
+
 function renderResultCard() {
     const card = document.getElementById('result-card');
     if (!lastResult) {
@@ -742,6 +859,24 @@ function renderResultCard() {
         ${lastResult.town
             ? `<p class="zone-plain">${t('townHint')}</p>`
             : `<div class="zone-info">${renderZoneHtml(lastResult.props, lastResult.query)}</div>`}`;
+    const profile = !lastResult.town && floodProfile(lastResult.props, lastResult.nearOcean);
+    if (profile) {
+        const button = document.createElement('button');
+        button.className = 'profile-open';
+        button.textContent = currentLang === 'en' ? 'Compare water levels' : 'Comparar niveles del agua';
+        button.onclick = () => {
+            const dialog = document.createElement('dialog');
+            dialog.className = 'profile-dialog';
+            dialog.setAttribute('aria-labelledby', 'profile-title');
+            dialog.innerHTML = `<button class="result-close" aria-label="${t('close')}">&times;</button>${profile}`;
+            dialog.querySelector('.result-close').onclick = () => dialog.close();
+            dialog.onclose = () => dialog.remove();
+            bindProfile(dialog);
+            document.body.append(dialog);
+            dialog.showModal();
+        };
+        card.append(button);
+    }
     card.querySelector('.result-close').onclick = () => {
         lastResult = null;
         renderResultCard();
